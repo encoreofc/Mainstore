@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import java.security.MessageDigest
 class Portal : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        enableEdgeToEdge()
         setContent { MainstoreTheme { Surface(color = MaterialTheme.colorScheme.background) { Home() } } }
     }
 }
@@ -237,11 +239,13 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
     }
     Field("Short description", summary) { summary = it.take(80) }
     Field("Full description", about) { about = it.take(4000) }
-    Field("What’s new", notes) { notes = it.take(2000) }
     cats.forEach { k -> Row { RadioButton(cat == k.s("id"), { cat = k.s("id") }); Text(k.s("name"), Modifier.padding(top = 12.dp)) } }
-    Capsule("Choose icon", enabled = !act.busy) { icon.launch("image/*") }
-    Capsule("Add screenshot", enabled = !act.busy) { shot.launch("image/*") }
-    Capsule("Upload APK", enabled = !act.busy) { apk.launch("*/*") }
+    Capsule(if (d.s("icon_key").isEmpty()) "Choose icon" else "Change icon ✓", enabled = !act.busy) { icon.launch("image/*") }
+    val shots = d.strings("screenshots").size
+    Capsule(if (shots == 0) "Add screenshot" else "Add screenshot ($shots added)", enabled = !act.busy) { shot.launch("image/*") }
+    if (cat.isEmpty()) Text("Choose a category above.")
+    Field("What’s new (write before uploading the APK)", notes) { notes = it.take(2000) }
+    Capsule(if (a.list("versions").any { it.s("status") == "draft" && it.optInt("uploaded") == 1 }) "Replace APK ✓" else "Upload APK", enabled = !act.busy) { apk.launch("*/*") }
     if (done.isNotEmpty()) Text(done)
     Capsule("Submit for review", filled = true, enabled = !act.busy) {
         act.go {
@@ -299,6 +303,7 @@ private fun Queue(me: JSONObject, round: Int, act: Act) {
             Text(l.s("name"), style = MaterialTheme.typography.titleLarge)
             Text("${q.s("package")} ${q.s("version_name")}")
             Text(l.s("description"))
+            if (v.isNotEmpty()) Text("What’s new: " + q.s("notes").ifEmpty { "nothing written" })
             (listOf(l.s("icon")) + l.strings("screenshots")).forEach { coil.compose.AsyncImage(it, null, Modifier.heightIn(max = 280.dp)) }
             if (v.isNotEmpty()) Capsule("Check APK", enabled = !act.busy) { act.go { report = report + (v to scan(c, v)) } }
             report[v]?.let { Text(it) }
