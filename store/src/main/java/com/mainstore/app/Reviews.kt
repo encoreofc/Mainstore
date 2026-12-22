@@ -17,7 +17,13 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
-private fun stars(n: Int) = "★".repeat(n) + "☆".repeat(5 - n)
+@Composable
+private fun starTint(on: Boolean) = MaterialTheme.colorScheme.onSurface.copy(alpha = if (on) 1f else .2f)
+
+@Composable
+private fun Stars(n: Int) = Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    repeat(5) { Icon(Glyph.star, if (it == 0) "$n of 5 stars" else null, Modifier.size(14.dp), tint = starTint(it < n)) }
+}
 
 @Composable
 fun Reviews(vm: StoreViewModel, app: JSONObject) {
@@ -103,7 +109,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
                     Modifier.size(32.dp).clip(CircleShape).background(colors.secondaryContainer))
                 Text(r.s("name"), Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
             }
-            Text(stars(r.optInt("stars")))
+            Stars(r.optInt("stars"))
             if (r.s("body").isNotEmpty()) Text(r.s("body"))
             if (r.s("reply").isNotEmpty()) Column(Modifier.padding(start = 16.dp)) {
                 Text("Developer reply", fontWeight = FontWeight.SemiBold)
@@ -131,7 +137,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
                 Column {
                     Row {
                         (1..5).forEach { n ->
-                            Text(if (n <= rating) "★" else "☆", Modifier.tap(CircleShape) { rating = n }.padding(8.dp), fontSize = 30.sp)
+                            Icon(Glyph.star, "$n stars", Modifier.tap(CircleShape) { rating = n }.padding(8.dp).size(30.dp), tint = starTint(n <= rating))
                         }
                     }
                     OutlinedTextField(text, { text = it.take(1000) }, label = { Text("Comment (optional)") }, minLines = 3)

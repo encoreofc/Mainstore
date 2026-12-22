@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.mainstore.developer"
     compileSdk = 35
-    defaultConfig { applicationId = "com.mainstore.developer"; minSdk = 26; targetSdk = 35; versionCode = 6; versionName = "0.6" }
+    defaultConfig { applicationId = "com.mainstore.developer"; minSdk = 26; targetSdk = 35; versionCode = 7; versionName = "0.7" }
     signingConfigs {
         getByName("debug") {
             System.getenv("KEYSTORE_PATH")?.let {

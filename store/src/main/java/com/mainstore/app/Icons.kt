@@ -12,11 +12,11 @@ import androidx.compose.ui.unit.dp
 /** Mainstore's own icons, drawn as SVG path data on a 24 x 24 grid. */
 object Glyph {
     // Solid: tab bar.
-    val today = solid("today", "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M7.5 6.5a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2z M7.5 11a1.5 1.5 0 0 0-1.5 1.5v4A1.5 1.5 0 0 0 7.5 18h9a1.5 1.5 0 0 0 1.500-1.500v-4a1.500 1.500 0 0 0-1.500-1.500z")
-    val games = solid("games", "M7.500 5.500h9a5.500 5.500 0 0 1 5.400 6.500l-.8 4.400a2.900 2.900 0 0 1-5 1.500L14.200 16H9.800l-1.900 1.900a2.900 2.900 0 0 1-5-1.500L2.100 12a5.500 5.500 0 0 1 5.400-6.500z M7.250 8.500v1.750H5.500v1.500h1.750v1.750h1.500v-1.750h1.750v-1.500H8.750V8.500z M15.500 8.400a1.200 1.200 0 1 0 0 2.400a1.200 1.200 0 0 0 0-2.400z M17.800 11.200a1.200 1.200 0 1 0 0 2.400a1.200 1.200 0 0 0 0-2.400z")
-    val apps = solid("apps", "M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z M17 13a4 4 0 1 1 0 8a4 4 0 0 1 0-8z")
+    val today = glass("today", "M10 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z", "M6 7h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z M7 17.5a1 1 0 0 0 0 2h6a1 1 0 0 0 0-2z")
+    val games = glass("games", "M10 3h8a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3z", "M7 9h8a5 5 0 0 1 4.9 6l-.6 3a2.5 2.5 0 0 1-4.3 1.2L13.5 17.5h-5L7 19.2A2.5 2.5 0 0 1 2.7 18l-.6-3A5 5 0 0 1 7 9z M6.5 12v1.2H5.3v1.6h1.2V16h1.6v-1.2h1.2v-1.6H8.1V12z M15.5 12.3a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 0 0 0-2.8z")
+    val apps = glass("apps", "M15.5 2h4.0a2.5 2.5 0 0 1 2.5 2.5v4.0a2.5 2.5 0 0 1-2.5 2.5h-4.0a2.5 2.5 0 0 1-2.5-2.5v-4.0a2.5 2.5 0 0 1 2.5-2.5z", "M5 4h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM5 14h4a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM15 14h4a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z")
     // Line: everything else.
-    val search = line("search", "M10.500 4a6.500 6.500 0 1 1 0 13a6.500 6.500 0 0 1 0-13z M15.400 15.400L20 20", 2.3f)
+    val search = glass("search", "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z", "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.4 15.4L20 20", 2.3f)
     val person = line("person", "M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8z M4.500 20c.9-3.600 3.900-5.500 7.500-5.500s6.600 1.900 7.500 5.500")
     val back = line("back", "M14.500 5.500L8 12l6.500 6.500", 2.4f)
     val next = line("next", "M9.500 6l6 6-6 6")
@@ -41,6 +41,17 @@ object Glyph {
     val download = line("download", "M12 4v11 M7.5 10.5L12 15l4.5-4.5 M5 20h14")
     val layers = line("layers", "M12 4l9 5-9 5-9-5z M3 14l9 5 9-5")
     val key = line("key", "M7.500 11.500a4.500 4.500 0 1 1 0 9a4.500 4.500 0 0 1 0-9z M10.700 12.800L20 3.500 M16.500 7l3 3 M14 9.500l2 2", 1.7f)
+
+    val star = ImageVector.Builder("star", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"), fill = SolidColor(Color.Black), stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f, strokeLineJoin = StrokeJoin.Round).build()
+
+    /** Mainstore's mark in every main icon: a clear pane behind a solid shape. */
+    private fun glass(name: String, pane: String, front: String, width: Float = 0f) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes(pane), fill = SolidColor(Color.Black), fillAlpha = .32f)
+        .addPath(addPathNodes(front), pathFillType = PathFillType.EvenOdd,
+            fill = if (width == 0f) SolidColor(Color.Black) else null,
+            stroke = if (width > 0f) SolidColor(Color.Black) else null, strokeLineWidth = width, strokeLineCap = StrokeCap.Round).build()
 
     private fun solid(name: String, data: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .addPath(addPathNodes(data), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black)).build()

@@ -256,9 +256,12 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
 }
 
 @Composable
-private fun RowScope.Stat(label: String, value: String) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun RowScope.Stat(label: String, value: String, star: Boolean = false) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
     Text(label, color = muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-    Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (star) Icon(Glyph.star, null, Modifier.padding(start = 3.dp).size(14.dp))
+    }
 }
 
 private fun LazyListScope.block(head: String, body: String) = item {
@@ -298,7 +301,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
         if (settled) load(vm, path) { a ->
             item {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Stat("Rating", if (a.isNull("rating")) "New" else "★ ${a.s("rating")}")
+                    Stat("Rating", if (a.isNull("rating")) "New" else a.s("rating"), !a.isNull("rating"))
                     Stat("Size", Formatter.formatShortFileSize(context, a.optLong("size")))
                     Stat("Version", a.s("version_name"))
                 }
