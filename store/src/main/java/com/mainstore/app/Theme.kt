@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import android.graphics.drawable.ColorDrawable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 
 private val Light = lightColorScheme(
@@ -29,6 +32,17 @@ private val Dark = darkColorScheme(
     secondaryContainer = Color(0xFF2C2C2E), onSecondaryContainer = Color(0xFFFFFFFF),
     outlineVariant = Color(0x29FFFFFF), surfaceContainerHigh = Color(0xFF2C2C2E),
 )
+
+private fun inter(c: android.content.Context) = FontFamily(listOf(
+    "regular" to FontWeight.Normal, "medium" to FontWeight.Medium, "semibold" to FontWeight.SemiBold,
+    "bold" to FontWeight.Bold, "extrabold" to FontWeight.ExtraBold,
+).map { (name, weight) -> Font(c.resources.getIdentifier("inter_$name", "font", c.packageName), weight) })
+
+private fun Typography.with(f: FontFamily): Typography {
+    fun TextStyle.f() = copy(fontFamily = f)
+    return Typography(displayLarge.f(), displayMedium.f(), displaySmall.f(), headlineLarge.f(), headlineMedium.f(), headlineSmall.f(),
+        titleLarge.f(), titleMedium.f(), titleSmall.f(), bodyLarge.f(), bodyMedium.f(), bodySmall.f(), labelLarge.f(), labelMedium.f(), labelSmall.f())
+}
 
 /** 0 follows the phone, 1 light, 2 dark. */
 object Appearance { var mode by mutableIntStateOf(0) }
@@ -64,8 +78,9 @@ fun MainstoreTheme(content: @Composable () -> Unit) {
         titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
     )
+    val family = remember { inter(context) }
     CompositionLocalProvider(LocalConfiguration provides config) {
-        MaterialTheme(colorScheme = scheme, typography = type) {
+        MaterialTheme(colorScheme = scheme, typography = type.with(family)) {
             CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
         }
     }

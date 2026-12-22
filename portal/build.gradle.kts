@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.mainstore.developer"
     compileSdk = 35
-    defaultConfig { applicationId = "com.mainstore.developer"; minSdk = 26; targetSdk = 35; versionCode = 7; versionName = "0.7" }
+    defaultConfig { applicationId = "com.mainstore.developer"; minSdk = 26; targetSdk = 35; versionCode = 8; versionName = "0.8" }
     signingConfigs {
         getByName("debug") {
             System.getenv("KEYSTORE_PATH")?.let {
@@ -45,4 +45,5 @@ dependencies {
 // Same design and sign-in code as the store app; only its launcher screen is left out.
 android.sourceSets["main"].java.srcDir("../store/src/main/java")
 android.sourceSets["main"].res.srcDir("../store/src/main/res")
+android.sourceSets["main"].assets.srcDir("../store/src/main/assets")
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach { exclude("**/MainActivity.kt") }
