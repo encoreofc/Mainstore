@@ -2,14 +2,13 @@ package com.mainstore.app
 
 import android.net.Uri
 import android.text.format.Formatter
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,11 +52,11 @@ private fun LazyListScope.title(text: String, over: String = "") = item {
 
 private fun LazyListScope.heading(text: String) = item { Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleLarge) }
 
-private fun LazyListScope.note(head: String, body: String) = item {
+private fun LazyListScope.note(icon: ImageVector, head: String, body: String) = item {
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 28.dp, vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(72.dp).clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF8B7CFF), Color(0xFF4F3FF0), Color(0xFF4CC9FF)))), Alignment.Center) {
-            Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(.9f)))
+        Box(Modifier.size(76.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF8B7CFF), Color(0xFF4F3FF0), Color(0xFF3A2BD6)))), Alignment.Center) {
+            Icon(icon, null, Modifier.size(40.dp), tint = Color.White)
         }
         Spacer(Modifier.height(18.dp))
         Text(head, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -65,18 +65,40 @@ private fun LazyListScope.note(head: String, body: String) = item {
     }
 }
 
-/** Loading and error rows are handled here; content runs only with data. */
+/** Grey shape that breathes while the very first copy of a page is on its way. */
+@Composable
+fun Modifier.placeholder(shape: RoundedCornerShape = RoundedCornerShape(8.dp)): Modifier {
+    val strength by rememberInfiniteTransition(label = "wait").animateFloat(.04f, .10f,
+        infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "wait")
+    return clip(shape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = strength))
+}
+
+@Composable
+fun SkeletonRows(count: Int = 4) = Column(Modifier.fillMaxWidth().panel().padding(vertical = 6.dp)) {
+    repeat(count) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(60.dp).placeholder(RoundedCornerShape(14.dp)))
+            Column(Modifier.padding(start = 12.dp), Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(140.dp, 14.dp).placeholder())
+                Box(Modifier.size(200.dp, 11.dp).placeholder())
+            }
+        }
+    }
+}
+
+/** Saved data shows straight away; a placeholder appears only when there is none yet. */
 private fun LazyListScope.load(vm: StoreViewModel, path: String, content: LazyListScope.(JSONObject) -> Unit) {
     when (val state = vm.pages[path]) {
         is Load.Done -> content(state.json)
         is Load.Failed -> item {
-            Column(Modifier.fillMaxWidth().panel().padding(28.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().panel().padding(28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+                Icon(Glyph.offline, null, Modifier.size(40.dp), tint = muted)
                 Text("Something went wrong", style = MaterialTheme.typography.titleMedium)
                 Text("Error ID: ${state.id}", color = muted, style = MaterialTheme.typography.bodySmall)
                 Capsule("Retry", filled = true) { vm.load(path, true) }
             }
         }
-        else -> item { Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator(strokeWidth = 3.dp) } }
+        else -> item { SkeletonRows() }
     }
 }
 
@@ -145,7 +167,7 @@ fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) = Page {
         }
         val fresh = data.list("new")
         if (fresh.isNotEmpty()) { heading("New apps"); shelf(fresh, open) }
-        else if (data.list("featured").isEmpty()) note("The store is just opening", "The first apps will appear here.")
+        else if (data.list("featured").isEmpty()) note(Glyph.spark, "The store is just opening", "The first apps will appear here.")
     }
 }
 
@@ -172,7 +194,7 @@ fun ShelfPage(vm: StoreViewModel, type: String, category: String, pick: (String)
         heading("Top charts")
         load(vm, path) { data ->
             val list = data.list("apps")
-            if (list.isEmpty()) note("Nothing here yet", if (category.isEmpty()) "Check back soon." else "Try another category.")
+            if (list.isEmpty()) note(Glyph.box, "Nothing here yet", if (category.isEmpty()) "Check back soon." else "Try another category.")
             else item { AppList(list, open, Modifier.fillMaxWidth(), ranked = true) }
         }
     }
@@ -189,11 +211,15 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
     val path = "/search?q=" + Uri.encode(query.trim())
     LaunchedEffect(Unit) { vm.load("/categories") }
     LaunchedEffect(path) { if (query.isNotBlank()) { delay(350); vm.load(path) } }
+    val state = vm.pages[path]
+    var last by remember { mutableStateOf<List<JSONObject>?>(null) }
+    LaunchedEffect(state) { if (state is Load.Done) last = state.json.list("apps") }
+    val found = (state as? Load.Done)?.json?.list("apps") ?: last.takeIf { state !is Load.Failed }
     Page {
         title("Search")
         item {
             Row(Modifier.fillMaxWidth().panel(30.dp).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Search, null, tint = muted)
+                Icon(Glyph.search, null, tint = muted)
                 Box(Modifier.weight(1f).padding(start = 12.dp)) {
                     if (query.isEmpty()) Text("Apps and games", color = muted)
                     BasicTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true,
@@ -202,10 +228,10 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
                 }
             }
         }
-        if (query.isNotBlank()) load(vm, path) { data ->
-            val list = data.list("apps")
-            if (list.isEmpty()) note("No results", "Check the spelling or try a shorter word.")
-            else item { AppList(list, open, Modifier.fillMaxWidth()) }
+        if (query.isNotBlank()) {
+            if (found == null) load(vm, path) {}
+            else if (found.isEmpty()) note(Glyph.search, "No results", "Check the spelling or try a shorter word.")
+            else item { AppList(found, open, Modifier.fillMaxWidth()) }
         } else {
             val categories = (vm.pages["/categories"] as? Load.Done)?.json?.list("categories").orEmpty().filter { it.s("type") == "app" }
             if (categories.isNotEmpty()) heading("Browse")
@@ -231,9 +257,12 @@ private fun RowScope.Stat(label: String, value: String) = Column(Modifier.weight
     Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private fun LazyListScope.block(head: String, body: String) = item {
+private fun LazyListScope.block(head: String, body: String, icon: ImageVector? = null) = item {
     Column(Modifier.fillMaxWidth().panel().padding(20.dp), Arrangement.spacedBy(8.dp)) {
-        Text(head, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Icon(icon, null, Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(head, style = MaterialTheme.typography.titleMedium)
+        }
         Text(body, color = muted)
     }
 }
@@ -244,17 +273,24 @@ fun AppPage(vm: StoreViewModel, id: String) {
     val path = "/apps/$id"
     LaunchedEffect(path) { vm.load(path) }
     Page(top = 84) {
-        load(vm, path) { a ->
-            item {
-                Row {
-                    AppIcon(a.s("icon"), 116)
-                    Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(6.dp)) {
-                        Text(a.s("name"), style = MaterialTheme.typography.headlineSmall)
-                        Text(a.optJSONObject("developer")?.s("name").orEmpty(), color = muted)
-                        GetButton(a)
+        val full = (vm.pages[path] as? Load.Done)?.json
+        val head = full ?: vm.card(id)
+        if (head != null) item {
+            Row {
+                AppIcon(head.s("icon"), 116)
+                Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(6.dp)) {
+                    Text(head.s("name"), style = MaterialTheme.typography.headlineSmall)
+                    if (full != null) {
+                        Text(full.optJSONObject("developer")?.s("name").orEmpty(), color = muted)
+                        GetButton(full)
+                    } else {
+                        Box(Modifier.size(120.dp, 14.dp).placeholder())
+                        Box(Modifier.size(92.dp, 36.dp).placeholder(RoundedCornerShape(18.dp)))
                     }
                 }
             }
+        }
+        load(vm, path) { a ->
             item {
                 Row(Modifier.fillMaxWidth().panel().padding(vertical = 16.dp)) {
                     Stat("Rating", if (a.isNull("rating")) "New" else "★ ${a.s("rating")}")
@@ -270,7 +306,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
             block("About", a.s("description"))
             if (a.s("whats_new").isNotEmpty()) block("What’s new", a.s("whats_new"))
             val permissions = a.strings("permissions")
-            block("Permissions", if (permissions.isEmpty()) "No special permissions" else permissions.joinToString("\n") { it.substringAfterLast('.').replace('_', ' ').lowercase() })
+            block("Permissions", if (permissions.isEmpty()) "No special permissions" else permissions.joinToString("\n") { it.substringAfterLast('.').replace('_', ' ').lowercase() }, Glyph.shield)
         }
     }
 }
@@ -288,12 +324,15 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
     val launch = remember(resumed) { context.packageManager.getLaunchIntentForPackage(name) }
     val percent = installer.progress[id]
     val update = have != null && have < a.optLong("version_code")
-    val label = when { percent != null -> "Pause $percent%"; update -> "Update"; have != null -> "Open"; else -> "Get" }
-    Capsule(label, filled = true, enabled = have == null || update || launch != null) {
-        when {
-            percent != null -> installer.pause(id)
-            have != null && !update -> launch?.let { context.startActivity(it) }
-            else -> installer.get(a)
+    if (percent != null) {
+        Row(Modifier.tap(CircleShape) { installer.pause(id) }.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(36.dp), strokeWidth = 3.dp,
+                trackColor = MaterialTheme.colorScheme.secondaryContainer)
+            Text("$percent%  Pause", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+        }
+    } else {
+        Capsule(if (update) "Update" else if (have != null) "Open" else "Get", filled = true, enabled = have == null || update || launch != null) {
+            if (have != null && !update) launch?.let { context.startActivity(it) } else installer.get(a)
         }
     }
 }

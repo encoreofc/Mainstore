@@ -20,6 +20,6 @@ jobs:
           echo "KEYSTORE_PATH=$RUNNER_TEMP/ks.jks" >> "$GITHUB_ENV"
       - env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: gradle :store:assembleDebug --no-daemon
+        run: gradle :store:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
-        with: { name: Mainstore-apk, path: store/build/outputs/apk/debug/*.apk }
+        with: { name: Mainstore-apk, path: store/build/outputs/apk/release/*.apk }

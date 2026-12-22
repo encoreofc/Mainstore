@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +34,9 @@ private const val WEB_CLIENT_ID = "28898256361-psbg48j1serpi6ns4tnq9dtc7u1e2klh.
 object Session {
     private fun prefs(c: Context) = c.getSharedPreferences("session", 0)
     fun access(c: Context): String? = prefs(c).getString("access", null)
+    /** Last known account data, so the screen does not start empty. */
+    fun cached(c: Context, key: String): JSONObject? = prefs(c).getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    fun keep(c: Context, key: String, j: JSONObject) = prefs(c).edit().putString(key, j.toString()).apply()
     fun clear(c: Context) = prefs(c).edit().clear().apply()
     fun save(c: Context, j: JSONObject) = prefs(c).edit().putString("access", j.getString("access_token")).putString("refresh", j.getString("refresh_token")).apply()
 
@@ -77,16 +81,20 @@ private fun errorId(e: Exception): String = when (e) {
 }
 
 @Composable
-private fun Line(text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
-    Text(text, Modifier.fillMaxWidth().tap(RoundedCornerShape(16.dp), onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
-        color = color, style = MaterialTheme.typography.titleMedium)
+private fun Line(icon: ImageVector?, text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(16.dp), onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) Icon(icon, null, Modifier.padding(end = 14.dp).size(22.dp), tint = color)
+        Text(text, Modifier.weight(1f), color = color, style = MaterialTheme.typography.titleMedium)
+        Icon(Glyph.next, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
 @Composable
 fun ProfilePage(open: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var user by remember { mutableStateOf<JSONObject?>(null) }
-    var apps by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var user by remember { mutableStateOf(Session.cached(context, "me")) }
+    var apps by remember { mutableStateOf(Session.cached(context, "apps")?.list("apps").orEmpty()) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -101,16 +109,28 @@ fun ProfilePage(open: (String) -> Unit) {
     }
     suspend fun refresh() {
         if (Session.access(context) == null) { user = null; apps = emptyList(); return }
-        user = withContext(Dispatchers.IO) { Session.call(context, "GET", "/me") }
-        apps = withContext(Dispatchers.IO) { Session.call(context, "GET", "/me/apps") }.list("apps")
+        val me = withContext(Dispatchers.IO) { Session.call(context, "GET", "/me") }
+        Session.keep(context, "me", me)
+        user = me
+        val mine = withContext(Dispatchers.IO) { Session.call(context, "GET", "/me/apps") }
+        Session.keep(context, "apps", mine)
+        apps = mine.list("apps")
     }
-    LaunchedEffect(Unit) { run { refresh() } }
+    // Quiet update on entry: saved data stays on screen, and nothing is disabled meanwhile.
+    LaunchedEffect(Unit) {
+        try { refresh() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (Session.access(context) == null) { user = null; apps = emptyList() }
+            else if (user == null) message = "Something went wrong. Try again.\nError ID: ${errorId(e)}"
+        }
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 84.dp, bottom = 40.dp), Arrangement.spacedBy(18.dp)) {
         Text("Account", style = MaterialTheme.typography.displaySmall)
         val u = user
-        if (u == null) {
+        if (u == null && Session.access(context) != null && message.isEmpty()) {
+            SkeletonRows(2)
+        } else if (u == null) {
             Column(Modifier.fillMaxWidth().panel(32.dp).padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                 Text("Sign in to Mainstore", style = MaterialTheme.typography.titleLarge)
                 Text("Keep your apps together and write reviews. You can browse and download without it.",
@@ -142,13 +162,13 @@ fun ProfilePage(open: (String) -> Unit) {
             Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
                 if (apps.isEmpty()) Text("Apps you get while signed in appear here.", Modifier.padding(20.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                apps.forEach { a -> Line(a.s("name")) { open(a.s("id")) } }
+                apps.forEach { a -> Line(null, a.s("name")) { open(a.s("id")) } }
             }
             Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
-                Line("Sign out") {
+                Line(Glyph.signOut, "Sign out") {
                     if (!busy) run { withContext(Dispatchers.IO) { runCatching { Session.call(context, "POST", "/auth/logout") } }; Session.clear(context); refresh() }
                 }
-                Line("Delete account", MaterialTheme.colorScheme.error) { confirm = true }
+                Line(Glyph.trash, "Delete account", MaterialTheme.colorScheme.error) { confirm = true }
             }
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         }
