@@ -16,6 +16,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -286,7 +290,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
         if (head != null) item {
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(head.s("icon"), 80)
+                    InstallIcon(head, id)
                     Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
                         Text(head.s("name"), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
@@ -327,6 +331,37 @@ private fun Shot(url: String) {
     AsyncImage(url, "Screenshot", Modifier.size(height * ratio, height).clip(RoundedCornerShape(12.dp))
         .background(MaterialTheme.colorScheme.secondaryContainer), contentScale = ContentScale.Crop,
         onSuccess = { val s = it.painter.intrinsicSize; if (s.height > 0f) ratio = (s.width / s.height).coerceIn(1 / 2.3f, 2.3f) })
+}
+
+/** Mainstore's mark: a glass pane leaves the icon as it downloads, then rests behind it once installed. */
+@Composable
+private fun InstallIcon(a: JSONObject, id: String, installer: Installer = viewModel()) {
+    val context = LocalContext.current
+    var resumed by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose {} }
+    val name = a.s("package")
+    val installed = remember(resumed, name) {
+        name.isNotEmpty() && runCatching {
+            PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(name, 0)) >= a.optLong("version_code")
+        }.getOrDefault(false)
+    }
+    val percent = installer.progress[id]
+    val done by animateFloatAsState((percent ?: 0) / 100f, tween(220), label = "done")
+    val behind by animateFloatAsState(if (installed && percent == null) 1f else 0f, tween(500), label = "behind")
+    val ink = MaterialTheme.colorScheme.onSurface
+    val glass = MaterialTheme.colorScheme.surface.copy(alpha = .72f)
+    val shape = RoundedCornerShape(19.dp)
+    Box(Modifier.size(80.dp)) {
+        Box(Modifier.matchParentSize().graphicsLayer {
+            translationX = 10.dp.toPx() * behind; translationY = -10.dp.toPx() * behind; alpha = .3f * behind
+        }.background(ink, shape))
+        AppIcon(a.s("icon"), 80)
+        if (percent != null) Box(Modifier.matchParentSize().clip(shape).drawBehind {
+            val y = size.height * done
+            drawRect(glass, Offset(0f, y), Size(size.width, size.height - y))
+            drawRect(ink, Offset(0f, y), Size(size.width, 2.dp.toPx()))
+        })
+    }
 }
 
 @Composable
