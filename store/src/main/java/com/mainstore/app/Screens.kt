@@ -1,5 +1,6 @@
 package com.mainstore.app
 
+import androidx.compose.ui.layout.layout
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -277,9 +278,9 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
 
 @Composable
 private fun RowScope.Stat(label: String, value: String, star: Boolean = false) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(label, color = muted, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), fontWeight = FontWeight.SemiBold)
+    Text(label, color = muted, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), fontWeight = FontWeight.SemiBold)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (star) Icon(Glyph.star, null, Modifier.padding(start = 3.dp).size(14.dp))
     }
 }
@@ -303,11 +304,11 @@ private fun Fold(head: String, body: String) {
 /** Only what the store really does: approval before listing, hash and signature before install. */
 @Composable
 private fun Checked() = Row(Modifier.fillMaxWidth().frost(22.dp).padding(horizontal = 21.dp, vertical = 12.dp)) {
-    Icon(Glyph.shield, null, Modifier.size(22.dp))
-    Column(Modifier.padding(start = 14.dp), Arrangement.spacedBy(2.dp)) {
+    Icon(Glyph.shield, null, Modifier.size(26.dp))
+    Column(Modifier.padding(start = 10.dp), Arrangement.spacedBy(2.dp)) {
         Text("Checked by Mainstore", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp))
         Text("Reviewed before it was listed. File and signature are verified before it installs.",
-            color = muted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp))
+            color = muted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.25.sp, lineHeight = 15.sp))
     }
 }
 
@@ -327,10 +328,10 @@ fun AppPage(vm: StoreViewModel, id: String) {
                 Row(verticalAlignment = Alignment.Top) {
                     InstallIcon(head, id)
                     Column(Modifier.padding(start = 12.dp), Arrangement.spacedBy(5.dp)) {
-                        Text(head.s("name"), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp))
+                        Text(head.s("name"), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.5.sp, lineHeight = 26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, lineHeight = 16.sp))
                         else Text(" ", Modifier.width(120.dp).placeholder(), style = MaterialTheme.typography.bodyMedium)
-                        if (head.s("summary").isNotEmpty()) Text(head.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 15.5.sp))
+                        if (head.s("summary").isNotEmpty()) Text(head.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.75.sp, lineHeight = 15.5.sp))
                     }
                 }
                 if (full != null) GetButton(full)
@@ -341,7 +342,11 @@ fun AppPage(vm: StoreViewModel, id: String) {
             item {
                 val line = MaterialTheme.colorScheme.outlineVariant
                 val columns = if (a.isNull("rating")) 2 else 3
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp).drawBehind {
+                Row(Modifier.layout { m, c ->
+                    val extra = 11.dp.roundToPx()
+                    val p = m.measure(c.copy(minWidth = c.maxWidth + extra, maxWidth = c.maxWidth + extra))
+                    layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
+                }.padding(top = 2.dp, bottom = 6.dp).drawBehind {
                     for (i in 1 until columns) drawRect(line, Offset(size.width * i / columns, 0f), Size(1.dp.toPx(), size.height))
                 }) {
                     if (!a.isNull("rating")) Stat("Rating", a.s("rating"), true)
@@ -393,8 +398,8 @@ private fun InstallIcon(a: JSONObject, id: String, installer: Installer = viewMo
     val pane = if (MaterialTheme.colorScheme.background.red < .5f) Color(0xFF2E2E32) else Color(0xFFC9C9D1)
     val shape = RoundedCornerShape(19.dp)
     Box(Modifier.padding(top = 9.dp, end = 10.dp).size(80.dp)) {
-        Box(Modifier.matchParentSize().graphicsLayer {
-            translationX = 11.dp.toPx() * behind; translationY = -9.dp.toPx() * behind; alpha = behind
+        Box(Modifier.align(Alignment.Center).size(74.dp).graphicsLayer {
+            translationX = 14.dp.toPx() * behind; translationY = -6.5.dp.toPx() * behind; alpha = behind
         }.background(pane, shape))
         AppIcon(a.s("icon"), 80)
         if (percent != null) Box(Modifier.matchParentSize().clip(shape).drawBehind {
@@ -444,9 +449,9 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
         val fresh = have == null || update
         val label = if (fresh && ready) "Install" else if (update) "Update" else if (have != null) "Open" else "Get"
         val enabled = have == null || update || launch != null
-        Box(Modifier.fillMaxWidth().height(46.dp).graphicsLayer { alpha = if (enabled) 1f else .4f }.frost(23.dp)
+        Box(Modifier.fillMaxWidth().height(46.dp).graphicsLayer { alpha = if (enabled) 1f else .4f }.frost(23.dp, sheen = true)
             .tap(CircleShape, enabled) { if (have != null && !update) launch?.let { context.startActivity(it) } else start() }, Alignment.Center) {
-            Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp))
+            Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.25.sp))
         }
     }
 }

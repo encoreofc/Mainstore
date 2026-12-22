@@ -1,5 +1,6 @@
 package com.mainstore.app
 
+import androidx.compose.ui.unit.sp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -163,7 +164,7 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
     var drag by remember { mutableStateOf<Float?>(null) }
     val dark = isSystemInDarkTheme()
     val haptic = LocalHapticFeedback.current
-    BoxWithConstraints(modifier.height(height).liquidGlass(source, haze, height / 2).padding(horizontal = 6.dp, vertical = 2.dp)) {
+    BoxWithConstraints(modifier.height(height).liquidGlass(source, haze, height / 2).padding(horizontal = 4.dp, vertical = 2.dp)) {
         val width = maxWidth / tabs.size
         val density = LocalDensity.current
         val widthPx = with(density) { width.toPx() }
@@ -174,7 +175,7 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
         val x by animateDpAsState(target, spring(.68f, 420f), label = "pill")
         val swell by animateFloatAsState(if (finger != null) 1.12f else 1f, spring(.5f, 500f), label = "swell")
         if (index >= 0 || finger != null) {
-            Box(Modifier.offset(x = x).width(width).fillMaxHeight().graphicsLayer { scaleX = swell; scaleY = swell }
+            Box(Modifier.offset(x = x).width(width).fillMaxHeight().padding(horizontal = 4.dp).graphicsLayer { scaleX = swell; scaleY = swell }
                 .softShadow(40.dp, Color(0x1F000000), 10.dp, 3.dp).clip(CircleShape)
                 .background(if (dark) Color.White.copy(.14f) else Color.White.copy(.92f)))
         }
@@ -197,7 +198,7 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
                 Column(Modifier.width(width).fillMaxHeight().clip(CircleShape).selectable(selected == it, role = Role.Tab) { latest(it) },
                     Arrangement.Center, Alignment.CenterHorizontally) {
                     Icon(tabIcon(it), it.label, tint = color)
-                    if (!compact) Text(it.label, color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    if (!compact) Text(it.label, color = color, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
