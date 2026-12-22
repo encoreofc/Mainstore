@@ -1,7 +1,7 @@
 name: Store APK
 on:
   push:
-    paths: ["store/**", "*.gradle.kts", "gradle.properties", ".github/workflows/store.yml"]
+    paths: ["store/**", "portal/**", "*.gradle.kts", "gradle.properties", ".github/workflows/store.yml"]
   workflow_dispatch:
 jobs:
   build:
@@ -20,6 +20,8 @@ jobs:
           echo "KEYSTORE_PATH=$RUNNER_TEMP/ks.jks" >> "$GITHUB_ENV"
       - env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: gradle :store:assembleRelease --no-daemon
+        run: gradle :store:assembleRelease :portal:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with: { name: Mainstore-apk, path: store/build/outputs/apk/release/*.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: Mainstore-Developer-apk, path: portal/build/outputs/apk/release/*.apk }
