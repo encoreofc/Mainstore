@@ -45,7 +45,7 @@ private fun Page(top: Int = 20, content: LazyListScope.() -> Unit) = LazyColumn(
 
 private fun LazyListScope.title(text: String, over: String = "") = item {
     Column(Modifier.padding(end = 56.dp)) {
-        if (over.isNotEmpty()) Text(over.uppercase(Locale.ENGLISH), color = muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        if (over.isNotEmpty()) Text(over, color = muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         Text(text, style = MaterialTheme.typography.displaySmall)
     }
 }
@@ -54,10 +54,7 @@ private fun LazyListScope.heading(text: String) = item { Text(text, Modifier.pad
 
 private fun LazyListScope.note(icon: ImageVector, head: String, body: String) = item {
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 28.dp, vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(76.dp).clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF8B7CFF), Color(0xFF4F3FF0), Color(0xFF3A2BD6)))), Alignment.Center) {
-            Icon(icon, null, Modifier.size(40.dp), tint = Color.White)
-        }
+        Icon(icon, null, Modifier.size(40.dp), tint = muted)
         Spacer(Modifier.height(18.dp))
         Text(head, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
@@ -151,9 +148,10 @@ fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) = Page {
     title("Today", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)))
     load(vm, "/today") { data ->
         items(data.list("featured")) { f ->
-            Box(Modifier.fillMaxWidth().height(420.dp).softShadow(32.dp, Color(0x3D1A1446), 28.dp, 14.dp)
-                .tap(RoundedCornerShape(32.dp)) { open(f.s("app_id")) }
-                .background(Brush.linearGradient(listOf(Color(0xFF6B5BFF), Color(0xFF231A7A))))) {
+            Box(Modifier.fillMaxWidth().height(420.dp)
+                .softShadow(24.dp, Color(0x33000000), 28.dp, 14.dp)
+                .tap(RoundedCornerShape(24.dp)) { open(f.s("app_id")) }
+                .background(Color(0xFF1C1C1C))) {
                 AsyncImage(f.s("image").ifEmpty { null }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(.82f))))
                 Row(Modifier.align(Alignment.BottomStart).padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,8 +180,8 @@ fun ShelfPage(vm: StoreViewModel, type: String, category: String, pick: (String)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(listOf("" to "All") + all.map { it.s("id") to it.s("name") }) { (id, name) ->
                     val on = category == id
-                    Box(Modifier.softShadow(40.dp, Color(0x141A1446), 10.dp, 3.dp).tap(CircleShape) { pick(id) }
-                        .background(if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surface)
+                    Box(Modifier.tap(CircleShape) { pick(id) }
+                        .background(if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.secondaryContainer)
                         .padding(horizontal = 18.dp, vertical = 10.dp)) {
                         Text(name, color = if (on) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
@@ -200,11 +198,6 @@ fun ShelfPage(vm: StoreViewModel, type: String, category: String, pick: (String)
     }
 }
 
-private val tiles = listOf(
-    0xFF4F3FF0 to 0xFF8B7CFF, 0xFF0077E6 to 0xFF4CC9FF, 0xFFE0457B to 0xFFFF9EC4,
-    0xFFE06A1B to 0xFFFFB45C, 0xFF07875F to 0xFF4ED8A5, 0xFF8A2BC9 to 0xFFD184FF,
-)
-
 @Composable
 fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -218,7 +211,7 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
     Page {
         title("Search")
         item {
-            Row(Modifier.fillMaxWidth().panel(30.dp).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().panel().padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Glyph.search, null, tint = muted)
                 Box(Modifier.weight(1f).padding(start = 12.dp)) {
                     if (query.isEmpty()) Text("Apps and games", color = muted)
@@ -235,16 +228,11 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
         } else {
             val categories = (vm.pages["/categories"] as? Load.Done)?.json?.list("categories").orEmpty().filter { it.s("type") == "app" }
             if (categories.isNotEmpty()) heading("Browse")
-            itemsIndexed(categories.chunked(2)) { row, pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEachIndexed { i, c ->
-                        val (from, to) = tiles[(row * 2 + i) % tiles.size]
-                        Box(Modifier.weight(1f).height(96.dp).tap(RoundedCornerShape(24.dp)) { browse(c.s("id")) }
-                            .background(Brush.linearGradient(listOf(Color(from), Color(to)))).padding(16.dp), Alignment.BottomStart) {
-                            Text(c.s("name"), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+            items(categories) { c ->
+                Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(8.dp)) { browse(c.s("id")) }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(c.s("name"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Icon(Glyph.next, null, Modifier.size(18.dp), tint = muted)
                 }
             }
         }
@@ -253,7 +241,7 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
 
 @Composable
 private fun RowScope.Stat(label: String, value: String) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(label.uppercase(Locale.ENGLISH), color = muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+    Text(label, color = muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
     Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
@@ -307,6 +295,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
             if (a.s("whats_new").isNotEmpty()) block("What’s new", a.s("whats_new"))
             val permissions = a.strings("permissions")
             block("Permissions", if (permissions.isEmpty()) "No special permissions" else permissions.joinToString("\n") { it.substringAfterLast('.').replace('_', ' ').lowercase() }, Glyph.shield)
+            item { Reviews(vm, a) }
         }
     }
 }

@@ -8,25 +8,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF4F3FF0), onPrimary = Color.White,
-    background = Color(0xFFF7F7FA), surface = Color.White,
-    onBackground = Color(0xFF0B0B10), onSurface = Color(0xFF0B0B10), onSurfaceVariant = Color(0xFF71717C),
-    secondaryContainer = Color(0xFFEFEEFE), onSecondaryContainer = Color(0xFF3D2FD6),
-    outlineVariant = Color(0x12000000), surfaceContainerHigh = Color.White,
+    primary = Color(0xFF000000), onPrimary = Color.White,
+    background = Color(0xFFF2F2F7), surface = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF000000), onSurface = Color(0xFF000000), onSurfaceVariant = Color(0xFF5F6368),
+    secondaryContainer = Color(0xFFE9E9EE), onSecondaryContainer = Color(0xFF000000),
+    outlineVariant = Color(0x1F000000), surfaceContainerHigh = Color(0xFFE9E9EE),
 )
 private val Dark = darkColorScheme(
-    primary = Color(0xFF9A90FF), onPrimary = Color(0xFF12084F),
-    background = Color(0xFF07070A), surface = Color(0xFF17171C),
-    onBackground = Color(0xFFF4F4F7), onSurface = Color(0xFFF4F4F7), onSurfaceVariant = Color(0xFF9D9DA8),
-    secondaryContainer = Color(0xFF26233F), onSecondaryContainer = Color(0xFFCFCAFF),
-    outlineVariant = Color(0x1AFFFFFF), surfaceContainerHigh = Color(0xFF1F1F26),
+    primary = Color(0xFFFFFFFF), onPrimary = Color(0xFF000000),
+    background = Color(0xFF000000), surface = Color(0xFF1C1C1E),
+    onBackground = Color(0xFFFFFFFF), onSurface = Color(0xFFFFFFFF), onSurfaceVariant = Color(0xFFA0A0A0),
+    secondaryContainer = Color(0xFF2C2C2E), onSecondaryContainer = Color(0xFFFFFFFF),
+    outlineVariant = Color(0x29FFFFFF), surfaceContainerHigh = Color(0xFF2C2C2E),
 )
 
 @Composable
 fun MainstoreTheme(content: @Composable () -> Unit) {
     val base = Typography()
     val type = base.copy(
-        displaySmall = base.displaySmall.copy(fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp),
+        displaySmall = base.displaySmall.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
         headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
         titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),

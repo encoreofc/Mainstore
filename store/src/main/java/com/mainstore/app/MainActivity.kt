@@ -180,7 +180,7 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
         val swell by animateFloatAsState(if (finger != null) 1.12f else 1f, spring(.5f, 500f), label = "swell")
         if (index >= 0 || finger != null) {
             Box(Modifier.offset(x = x).width(width).fillMaxHeight().graphicsLayer { scaleX = swell; scaleY = swell }
-                .softShadow(40.dp, Color(0x1F1A1446), 10.dp, 3.dp).clip(CircleShape)
+                .softShadow(40.dp, Color(0x1F000000), 10.dp, 3.dp).clip(CircleShape)
                 .background(if (dark) Color.White.copy(.14f) else Color.White.copy(.92f)))
         }
         Row(Modifier.pointerInput(tabs, widthPx) {

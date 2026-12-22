@@ -31,6 +31,8 @@ import java.net.URL
 
 private const val WEB_CLIENT_ID = "28898256361-psbg48j1serpi6ns4tnq9dtc7u1e2klh.apps.googleusercontent.com"
 
+class ApiError(val code: String, id: String) : IllegalStateException(id)
+
 object Session {
     private fun prefs(c: Context) = c.getSharedPreferences("session", 0)
     fun access(c: Context): String? = prefs(c).getString("access", null)
@@ -64,7 +66,7 @@ object Session {
             if (renewed.first == 200) { save(c, renewed.second); result = send(method, path, access(c), body) }
             else if (renewed.first == 401) clear(c)
         }
-        check(result.first in 200..299) { result.second.s("id") }
+        if (result.first !in 200..299) throw ApiError(result.second.s("error"), result.second.s("id"))
         return result.second
     }
 }
@@ -131,7 +133,7 @@ fun ProfilePage(open: (String) -> Unit) {
         if (u == null && Session.access(context) != null && message.isEmpty()) {
             SkeletonRows(2)
         } else if (u == null) {
-            Column(Modifier.fillMaxWidth().panel(32.dp).padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().panel().padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                 Text("Sign in to Mainstore", style = MaterialTheme.typography.titleLarge)
                 Text("Keep your apps together and write reviews. You can browse and download without it.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

@@ -48,22 +48,7 @@ fun Modifier.glassSource(source: GlassSource) = onGloballyPositioned { source.or
 
 /** Soft colour behind the white panels, so that glass has something to pick up. */
 @Composable
-fun Modifier.ambient(): Modifier {
-    val base = MaterialTheme.colorScheme.background
-    val strength = if (isSystemInDarkTheme()) .22f else .34f
-    return drawBehind {
-        drawRect(base)
-        fun glow(color: Long, x: Float, y: Float, r: Float) {
-            val center = Offset(size.width * x, size.height * y)
-            val radius = size.width * r
-            drawCircle(Brush.radialGradient(listOf(Color(color).copy(strength), Color.Transparent), center, radius), radius, center)
-        }
-        glow(0xFF8B7CFF, 0.05f, 0.00f, 0.95f)
-        glow(0xFF4CC9FF, 1.00f, 0.14f, 0.75f)
-        glow(0xFFFF9EC4, 0.95f, 0.92f, 0.80f)
-        glow(0xFF8B7CFF, 0.05f, 1.00f, 0.70f)
-    }
-}
+fun Modifier.ambient(): Modifier = background(MaterialTheme.colorScheme.background)
 
 /** A wide, faint shadow drawn only outside the shape, so it never muddies glass. */
 fun Modifier.softShadow(radius: Dp, tone: Color, spread: Dp = 22.dp, drop: Dp = 8.dp) = drawBehind {
@@ -83,10 +68,9 @@ fun Modifier.softShadow(radius: Dp, tone: Color, spread: Dp = 22.dp, drop: Dp = 
 
 /** A solid white card. */
 @Composable
-fun Modifier.panel(radius: Dp = 28.dp): Modifier {
+fun Modifier.panel(radius: Dp = 22.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return softShadow(radius, Color(0x141A1446)).clip(shape).background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+    return softShadow(radius, Color(0x14000000)).clip(shape).background(MaterialTheme.colorScheme.surface)
 }
 
 /** Shrinks a little while held, then springs back. */
@@ -132,7 +116,7 @@ fun Modifier.liquidGlass(source: GlassSource, haze: HazeState, radius: Dp): Modi
         Color.White.copy(if (dark) .25f else .9f),
     ))
     val fill = surface.copy(alpha = if (dark) .42f else .48f)
-    val shadowed = softShadow(radius, Color(0x2E1A1446), 24.dp, 10.dp)
+    val shadowed = softShadow(radius, Color(0x2E000000), 24.dp, 10.dp)
     val base = if (Build.VERSION.SDK_INT >= 33) shadowed.lens(source, radius, fill)
         else shadowed.clip(shape).hazeEffect(haze, HazeStyle(backgroundColor = surface, tint = HazeTint(fill), blurRadius = 28.dp))
     return base.border(1.2.dp, rim, shape)
