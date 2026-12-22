@@ -1,6 +1,11 @@
 package com.mainstore.app
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.text.format.Formatter
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -407,19 +412,33 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
     val launch = remember(resumed) { context.packageManager.getLaunchIntentForPackage(name) }
     val percent = installer.progress[id]
     val update = have != null && have < a.optLong("version_code")
+    // Already downloaded, for example when the install prompt was dismissed.
+    val ready = remember(resumed, percent) { Downloads.file(context, a.s("sha256")).length() == a.optLong("size") }
+    // Asked once, at the first download; the download starts whatever the answer is.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { installer.get(a) }
+    fun start() {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else installer.get(a)
+    }
     if (percent != null) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
-                Text("Downloading $percent%", style = MaterialTheme.typography.bodySmall)
+                Text(when {
+                    installer.waiting[id] == true -> "Waiting… $percent%"
+                    percent >= 100 -> "Preparing to install"
+                    else -> "Downloading $percent%"
+                }, style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth(),
                     trackColor = MaterialTheme.colorScheme.secondaryContainer)
             }
             Capsule("Pause") { installer.pause(id) }
         }
     } else {
-        Capsule(if (update) "Update" else if (have != null) "Open" else "Get", Modifier.fillMaxWidth().heightIn(min = 44.dp),
+        val fresh = have == null || update
+        Capsule(if (fresh && ready) "Install" else if (update) "Update" else if (have != null) "Open" else "Get", Modifier.fillMaxWidth().heightIn(min = 44.dp),
             filled = true, enabled = have == null || update || launch != null) {
-            if (have != null && !update) launch?.let { context.startActivity(it) } else installer.get(a)
+            if (have != null && !update) launch?.let { context.startActivity(it) } else start()
         }
     }
 }

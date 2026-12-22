@@ -9,6 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -257,13 +261,23 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
         }
     }
     val icon = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { image(it, "PUT", "icon", "Icon added") }
+    // The server answers every change with the new list, so the row is never out of date.
+    val saved = d.strings("screenshots").map { "$BASE/$it" }
+    var shots by remember(saved) { mutableStateOf(saved) }
+    var slot by remember { mutableIntStateOf(-1) }
+    var sure by remember { mutableIntStateOf(-1) }
+    fun picture(uri: Uri, method: String, path: String, label: String) = act.go {
+        checkScreenshot(c, uri)
+        Session.call(c, "GET", "/me")
+        shots = raw(c, method, path, c.contentResolver.openInputStream(uri)!!.use { it.readBytes() }).strings("screenshots")
+        sure = -1
+        done = label
+    }
     val shot = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) act.go {
-            checkScreenshot(c, uri)
-            Session.call(c, "GET", "/me")
-            raw(c, "POST", "/dev/apps/$id/screenshots", c.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
-            done = "Screenshot added"
-        }
+        if (uri != null) picture(uri, "POST", "/dev/apps/$id/screenshots", "Screenshot added")
+    }
+    val swap = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null && slot >= 0) picture(uri, "PUT", "/dev/apps/$id/screenshots/$slot", "Screenshot replaced")
     }
     val apk = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) act.go { upload(c, a, uri, notes); done = "APK uploaded" }
@@ -272,17 +286,36 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
     Field("Full description", about) { about = it.take(4000) }
     cats.forEach { k -> Row { RadioButton(cat == k.s("id"), { cat = k.s("id") }); Text(k.s("name"), Modifier.padding(top = 12.dp)) } }
     Capsule(if (d.s("icon_key").isEmpty()) "Choose icon" else "Change icon ✓", enabled = !act.busy) { icon.launch("image/*") }
-    val shots = d.strings("screenshots").size
     Text("Screenshots: 2 to 8, PNG or JPEG, up to 8 MB each. Each side 320 to 3840 px; long side at most 2.3 times the short side. Recommended 1080 × 1920.",
         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    Capsule(if (shots == 0) "Add screenshot" else "Add screenshot ($shots of 8)", enabled = !act.busy && shots < 8) { shot.launch("image/*") }
-    Text("Screenshots: PNG or JPEG, 320–3840 px, long side up to 2.3× the short side, 8 MB max.", style = MaterialTheme.typography.bodySmall)
+    if (shots.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+        shots.forEachIndexed { n, url ->
+            Column(Modifier.width(132.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                coil.compose.AsyncImage(url, "Screenshot ${n + 1}",
+                    Modifier.size(132.dp, 234.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentScale = ContentScale.Fit)
+                Capsule("Replace", Modifier.fillMaxWidth(), enabled = !act.busy) { slot = n; sure = -1; swap.launch("image/*") }
+                // Two taps, so that nothing is removed by accident.
+                Capsule(if (sure == n) "Tap again" else "Remove", Modifier.fillMaxWidth(), enabled = !act.busy) {
+                    if (sure != n) { sure = n } else act.go {
+                        shots = Session.call(c, "DELETE", "/dev/apps/$id/screenshots/$n").strings("screenshots")
+                        sure = -1
+                        done = "Screenshot removed"
+                    }
+                    Unit
+                }
+            }
+        }
+    }
+    Capsule(if (shots.isEmpty()) "Add screenshot" else "Add screenshot (${shots.size} of 8)", enabled = !act.busy && shots.size < 8) { shot.launch("image/*") }
+    if (a.optBoolean("published")) Text("Changes reach the store after you submit them for review.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     if (cat.isEmpty()) Text("Choose a category above.")
     Field("What’s new (write before uploading the APK)", notes) { notes = it.take(2000) }
     Capsule(if (a.list("versions").any { it.s("status") == "draft" && it.optInt("uploaded") == 1 }) "Replace APK ✓" else "Upload APK", enabled = !act.busy) { apk.launch("*/*") }
     if (done.isNotEmpty()) Text(done)
     val ready = listOf("Short description" to summary.isNotBlank(), "Full description" to about.isNotBlank(),
-        "Category" to cat.isNotEmpty(), "Icon" to d.s("icon_key").isNotEmpty(), "Screenshot" to (shots > 0),
+        "Category" to cat.isNotEmpty(), "Icon" to d.s("icon_key").isNotEmpty(), "2 screenshots or more" to (shots.size >= 2),
         "APK" to (a.optBoolean("published") || a.list("versions").any { it.s("status") == "draft" && it.optInt("uploaded") == 1 }))
     Text("${ready.count { it.second }} of ${ready.size} ready", fontWeight = FontWeight.SemiBold)
     ready.forEach { Text((if (it.second) "✓  " else "○  ") + it.first) }

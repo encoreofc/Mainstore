@@ -56,6 +56,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { MainstoreTheme { Consent { Store() } } }
     }
+
+    override fun onStart() { super.onStart(); Screen.visible = true }
+    override fun onStop() { Screen.visible = false; super.onStop() }
 }
 
 enum class Tab(val label: String) { Today("Today"), Games("Games"), Apps("Apps"), Search("Search") }

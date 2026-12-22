@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.mainstore.developer"
     compileSdk = 35
-    defaultConfig { applicationId = "com.mainstore.developer"; minSdk = 26; targetSdk = 35; versionCode = 8; versionName = "0.8" }
+    defaultConfig { applicationId = "com.mainstore.developer"; minSdk = 26; targetSdk = 35; versionCode = 9; versionName = "0.9" }
     signingConfigs {
         getByName("debug") {
             System.getenv("KEYSTORE_PATH")?.let {
@@ -35,6 +35,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
