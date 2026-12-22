@@ -174,9 +174,10 @@ fun ProfilePage(open: (String) -> Unit) {
             }
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         }
+        LegalLinks()
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Delete account?") },
-        text = { Text("Your reviews and app list are removed. This cannot be undone.") },
+        text = { Text("Your reviews and download history are removed. Apps you publish are taken out of the store. This cannot be undone.") },
         confirmButton = { TextButton({ confirm = false; run { withContext(Dispatchers.IO) { Session.call(context, "DELETE", "/me") }; Session.clear(context); refresh() } }) { Text("Delete") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } })
 }

@@ -146,6 +146,7 @@ private fun LazyListScope.shelf(list: List<JSONObject>, open: (String) -> Unit) 
 @Composable
 fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) = Page {
     title("Today", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)))
+    item { Updates(vm, open) }
     load(vm, "/today") { data ->
         items(data.list("featured")) { f ->
             Box(Modifier.fillMaxWidth().height(420.dp)

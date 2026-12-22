@@ -9,6 +9,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +35,7 @@ class Portal : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         enableEdgeToEdge()
-        setContent { MainstoreTheme { Surface(color = MaterialTheme.colorScheme.background) { Home() } } }
+        setContent { MainstoreTheme { Surface(color = MaterialTheme.colorScheme.background) { Consent { Home() } } } }
     }
 }
 
@@ -110,7 +116,7 @@ private fun Field(label: String, value: String, set: (String) -> Unit) =
     OutlinedTextField(value, set, Modifier.fillMaxWidth(), label = { Text(label) })
 
 @Composable
-private fun Panel(content: @Composable ColumnScope.() -> Unit) =
+fun Panel(content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxWidth().panel().padding(20.dp), Arrangement.spacedBy(10.dp), content = content)
 
 @Composable
@@ -139,10 +145,13 @@ private fun Home() {
         else withContext(Dispatchers.IO) { runCatching { Session.call(c, "GET", "/me") }.getOrNull() }
     }
     val reviewer = me?.s("role") == "admin"
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-            if (tab == "Account") ProfilePage {}
-            else Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
+    val haze = remember { HazeState() }
+    val source = rememberGlassSource()
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).glassSource(source).ambient()) {
+            if (tab == "Account") Box(Modifier.padding(bottom = 90.dp)) { ProfilePage {} }
+            else Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 140.dp), Arrangement.spacedBy(16.dp)) {
                 Text(tab, style = MaterialTheme.typography.displaySmall)
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
@@ -152,9 +161,12 @@ private fun Home() {
                 else Apps(u, round, act)
             }
         }
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp)
+            .liquidGlass(source, haze, 32.dp).padding(6.dp)) {
             (listOf("Apps") + (if (reviewer) listOf("Review") else emptyList()) + "Account").forEach {
-                NavigationBarItem(tab == it, { tab = it }, icon = {}, label = { Text(it) })
+                Box(Modifier.tap(CircleShape) { tab = it }
+                    .background(if (tab == it) MaterialTheme.colorScheme.onBackground.copy(.1f) else Color.Transparent)
+                    .padding(horizontal = 24.dp, vertical = 14.dp)) { Text(it, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -247,7 +259,12 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
     Field("What’s new (write before uploading the APK)", notes) { notes = it.take(2000) }
     Capsule(if (a.list("versions").any { it.s("status") == "draft" && it.optInt("uploaded") == 1 }) "Replace APK ✓" else "Upload APK", enabled = !act.busy) { apk.launch("*/*") }
     if (done.isNotEmpty()) Text(done)
-    Capsule("Submit for review", filled = true, enabled = !act.busy) {
+    val ready = listOf("Short description" to summary.isNotBlank(), "Full description" to about.isNotBlank(),
+        "Category" to cat.isNotEmpty(), "Icon" to d.s("icon_key").isNotEmpty(), "Screenshot" to (shots > 0),
+        "APK" to (a.optBoolean("published") || a.list("versions").any { it.s("status") == "draft" && it.optInt("uploaded") == 1 }))
+    Text("${ready.count { it.second }} of ${ready.size} ready", fontWeight = FontWeight.SemiBold)
+    ready.forEach { Text((if (it.second) "✓  " else "○  ") + it.first) }
+    Capsule("Submit for review", filled = true, enabled = !act.busy && ready.all { it.second }) {
         act.go {
             val body = json("summary" to summary, "description" to about)
             if (cat.isNotEmpty()) body.put("category_id", cat)
@@ -285,7 +302,8 @@ private fun Queue(me: JSONObject, round: Int, act: Act) {
     }
     LaunchedEffect(Unit) { act.go { fetch() } }
     Field("Reason (needed to reject)", reason) { reason = it.take(500) }
-    if (people.isEmpty() && queue.isEmpty()) Panel { Text("Nothing is waiting.") }
+    if (people.isEmpty() && queue.isEmpty()) Panel { Text("No submissions are waiting.") }
+    Reports(reason, act.busy, act.go)
     people.forEach { p ->
         fun decide(a: String) = act.go { Session.call(c, "POST", "/admin/developers/${p.s("user_id")}", json("action" to a, "reason" to reason)); fetch() }
         Panel {
