@@ -26,7 +26,7 @@ private val Dark = darkColorScheme(
 fun MainstoreTheme(content: @Composable () -> Unit) {
     val base = Typography()
     val type = base.copy(
-        displaySmall = base.displaySmall.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        displaySmall = base.displaySmall.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
         headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
         titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),

@@ -35,6 +35,7 @@ sealed interface Load {
 class StoreViewModel(app: Application) : AndroidViewModel(app) {
     val pages = mutableStateMapOf<String, Load>()
     val reviews = mutableStateMapOf<String, List<JSONObject>>()
+    var updatesAt = 0L
     private val fetched = HashMap<String, Long>()
     private val running = HashSet<String>()
     private val folder = File(app.cacheDir, "pages").apply { mkdirs() }

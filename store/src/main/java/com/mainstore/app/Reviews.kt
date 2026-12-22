@@ -1,5 +1,6 @@
 package com.mainstore.app
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +32,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var writing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf<Pair<String, String>?>(null) }
     var voted by remember { mutableStateOf(setOf<String>()) }
     var more by remember(key) { mutableStateOf((list?.size ?: 0) % 20 == 0) }
@@ -42,7 +44,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
             error = when ((e as? ApiError)?.code) {
                 "install_first" -> "Download this app from Mainstore while signed in to rate it."
                 "own_app" -> "You can’t rate your own app."
-                else -> "Something went wrong. Error ID: ${(e as? ApiError)?.message ?: "offline"}"
+                else -> "Something went wrong" + (e as? ApiError)?.message?.takeIf { it.isNotBlank() }?.let { ". Error ID: $it" }.orEmpty()
             }
         }
         busy = false
@@ -85,7 +87,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
         if (!signedIn) Text("Sign in from Account to write a review.", color = colors.onSurfaceVariant)
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Capsule(if (mine == null) "Write a review" else "Edit your review", enabled = !busy) { writing = true }
-            if (mine != null) Capsule("Delete", enabled = !busy) { run { send("DELETE", "/apps/$id/review"); changed() } }
+            if (mine != null) Capsule("Delete", enabled = !busy) { deleting = true }
         }
         if (error.isNotEmpty()) Text(error, color = colors.error)
 
@@ -143,6 +145,9 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
             },
             dismissButton = { TextButton({ writing = false }) { Text("Cancel") } })
     }
+    if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete your review?") },
+        confirmButton = { TextButton({ deleting = false; run { send("DELETE", "/apps/$id/review"); changed() } }) { Text("Delete") } },
+        dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } })
     reporting?.let { (type, target) ->
         var reason by remember { mutableStateOf("") }
         AlertDialog(onDismissRequest = { reporting = null }, title = { Text("Report $type") },
@@ -150,7 +155,10 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
             confirmButton = {
                 TextButton({
                     reporting = null
-                    run { send("POST", "/reports", JSONObject().put("target_type", type).put("target_id", target).put("reason", reason.trim())) }
+                    run {
+                        send("POST", "/reports", JSONObject().put("target_type", type).put("target_id", target).put("reason", reason.trim()))
+                        Toast.makeText(context, "Report sent", Toast.LENGTH_SHORT).show()
+                    }
                 }, enabled = reason.isNotBlank()) { Text("Send") }
             },
             dismissButton = { TextButton({ reporting = null }) { Text("Cancel") } })

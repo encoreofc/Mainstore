@@ -1,6 +1,7 @@
 package com.mainstore.app
 
 import android.content.Intent
+import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,8 +26,10 @@ fun Updates(vm: StoreViewModel, open: (String) -> Unit) {
     LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose {} }
     fun version(name: String) = runCatching { PackageInfoCompat.getLongVersionCode(pm.getPackageInfo(name, 0)) }.getOrNull()
 
-    LaunchedEffect(Unit) {
-        if (vm.reviews["updates"] != null) return@LaunchedEffect
+    // Asked again when the person comes back to the app, at most once every six hours.
+    LaunchedEffect(resumed) {
+        val now = SystemClock.elapsedRealtime()
+        if (resumed == 0 || (vm.updatesAt != 0L && now - vm.updatesAt < 6 * 60 * 60_000L)) return@LaunchedEffect
         runCatching {
             withContext(Dispatchers.IO) {
                 val launchable = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -36,7 +39,7 @@ fun Updates(vm: StoreViewModel, open: (String) -> Unit) {
                 names.forEach { apps.put(JSONObject().put("package", it).put("version_code", version(it) ?: 0L)) }
                 Session.call(context, "POST", "/updates/check", JSONObject().put("apps", apps)).list("updates")
             }
-        }.onSuccess { vm.reviews["updates"] = it }
+        }.onSuccess { vm.reviews["updates"] = it; vm.updatesAt = now }
     }
 
     val waiting = remember(resumed, vm.reviews["updates"]) {

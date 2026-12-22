@@ -48,6 +48,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import dev.chrisbanes.haze.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlin.math.sign
 
 class MainActivity : ComponentActivity() {
@@ -86,27 +88,18 @@ fun Store(vm: StoreViewModel = viewModel()) {
     val haze = remember { HazeState() }
     val source = rememberGlassSource()
     val background = MaterialTheme.colorScheme.background
-    var compact by remember { mutableStateOf(false) }
-    val scroll = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -6f) compact = true else if (available.y > 6f) compact = false
-                return Offset.Zero
-            }
-        }
-    }
-    LaunchedEffect(tab, page) { compact = false }
     val holder = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize().background(background)) {
-        Box(Modifier.fillMaxSize().nestedScroll(scroll).hazeSource(haze).glassSource(source).ambient()) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).glassSource(source).ambient()) {
             AnimatedContent(stack.size to (page ?: tab.name), label = "page", transitionSpec = {
                 val depth = (targetState.first - initialState.first).sign
                 if (depth == 0) fadeIn(tween(140)) togetherWith fadeOut(tween(90))
                 else (slideInHorizontally(spring(.9f, 380f)) { it / 4 * depth } + fadeIn(tween(180))) togetherWith
                     (slideOutHorizontally(tween(180)) { -it / 8 * depth } + fadeOut(tween(120)))
             }) { (depth, key) ->
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                    LocalAccount provides { open("profile") }) {
                     holder.SaveableStateProvider("$depth:$key") {
                         when (key) {
                             "Today" -> TodayPage(vm, ::open)
@@ -120,29 +113,23 @@ fun Store(vm: StoreViewModel = viewModel()) {
                 }
             }
         }
-        // Fades content out under the status bar.
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(background, background.copy(.85f), Color.Transparent)))
-            .statusBarsPadding().height(14.dp))
+            .statusBarsPadding().height(10.dp))
         if (page == null) {
-            val picture = remember(stack.size) { Session.cached(context, "me")?.s("picture").orEmpty() }
-            GlassCircle(source, haze, "Account", 46.dp, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(18.dp),
-                { open("profile") }) {
-                if (picture.isEmpty()) Icon(Glyph.person, "Account")
-                else AsyncImage(picture, "Account", Modifier.size(38.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-            }
-            Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp),
-                Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                val height by animateDpAsState(if (compact) 52.dp else 66.dp, spring(.75f, 380f), label = "bar")
-                TabCapsule(tabs, tab, compact, height, source, haze, Modifier.weight(1f)) { chosen = it }
-                GlassCircle(source, haze, "Search", height, Modifier, { chosen = Tab.Search }) {
-                    Icon(Glyph.search, "Search", tint = if (tab == Tab.Search) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                }
-            }
+            TabCapsule(tabs + Tab.Search, tab, 62.dp, source, haze, Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth()) { chosen = it }
         } else {
-            GlassCircle(source, haze, "Back", 46.dp, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(18.dp),
+            GlassCircle(source, haze, "Back", 44.dp, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp),
                 { pop() }) { Icon(Glyph.back, "Back") }
         }
     }
+}
+
+private fun tabIcon(tab: Tab) = when (tab) {
+    Tab.Today -> Glyph.today
+    Tab.Games -> Glyph.games
+    Tab.Apps -> Glyph.apps
+    Tab.Search -> Glyph.search
 }
 
 @Composable
@@ -153,16 +140,9 @@ private fun GlassCircle(source: GlassSource, haze: HazeState, label: String, siz
         .clickable(touch, ripple(), onClickLabel = label, role = Role.Button, onClick = onClick), Alignment.Center) { content() }
 }
 
-private fun tabIcon(tab: Tab) = when (tab) {
-    Tab.Today -> Glyph.today
-    Tab.Games -> Glyph.games
-    Tab.Apps -> Glyph.apps
-    Tab.Search -> Glyph.search
-}
-
 /** Floating capsule; the highlight can be tapped or dragged between tabs. */
 @Composable
-private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height: Dp, source: GlassSource, haze: HazeState,
+private fun TabCapsule(tabs: List<Tab>, selected: Tab, height: Dp, source: GlassSource, haze: HazeState,
                        modifier: Modifier, choose: (Tab) -> Unit) {
     val latest by rememberUpdatedState(choose)
     var drag by remember { mutableStateOf<Float?>(null) }
@@ -199,7 +179,7 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
                 Column(Modifier.width(width).fillMaxHeight().clip(CircleShape).selectable(selected == it, role = Role.Tab) { latest(it) },
                     Arrangement.Center, Alignment.CenterHorizontally) {
                     Icon(tabIcon(it), it.label, tint = color)
-                    if (!compact) Text(it.label, color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(it.label, color = color, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.compositionLocalOf
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,16 +38,34 @@ import java.util.Locale
 
 private val muted @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
+val LocalAccount = compositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
-private fun Page(top: Int = 20, content: LazyListScope.() -> Unit) = LazyColumn(
-    Modifier.fillMaxSize().statusBarsPadding(),
-    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top.dp, bottom = 140.dp),
-    verticalArrangement = Arrangement.spacedBy(18.dp), content = content)
+private fun Page(top: Int = 16, content: LazyListScope.() -> Unit) {
+    val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top.dp, bottom = 96.dp + inset),
+        verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+}
+
+@Composable
+private fun AccountButton() {
+    val open = LocalAccount.current ?: return
+    val context = LocalContext.current
+    val picture = Session.cached(context, "me")?.s("picture").orEmpty()
+    Box(Modifier.size(40.dp).tap(CircleShape, onClick = open).background(MaterialTheme.colorScheme.surface), Alignment.Center) {
+        if (picture.isEmpty()) Icon(Glyph.person, "Account", Modifier.size(22.dp))
+        else AsyncImage(picture, "Account", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
 
 private fun LazyListScope.title(text: String, over: String = "") = item {
-    Column(Modifier.padding(end = 56.dp)) {
-        if (over.isNotEmpty()) Text(over, color = muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        Text(text, style = MaterialTheme.typography.displaySmall)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            if (over.isNotEmpty()) Text(over, color = muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Text(text, style = MaterialTheme.typography.displaySmall)
+        }
+        AccountButton()
     }
 }
 
@@ -91,7 +110,7 @@ private fun LazyListScope.load(vm: StoreViewModel, path: String, content: LazyLi
             Column(Modifier.fillMaxWidth().panel().padding(28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 Icon(Glyph.offline, null, Modifier.size(40.dp), tint = muted)
                 Text("Something went wrong", style = MaterialTheme.typography.titleMedium)
-                Text("Error ID: ${state.id}", color = muted, style = MaterialTheme.typography.bodySmall)
+                if (state.id.isNotBlank() && state.id != "offline") Text("Error ID: ${state.id}", color = muted, style = MaterialTheme.typography.bodySmall)
                 Capsule("Retry", filled = true) { vm.load(path, true) }
             }
         }
@@ -117,7 +136,7 @@ private fun AppIcon(url: String, size: Int) = AsyncImage(url.ifEmpty { null }, n
 private fun AppRow(a: JSONObject, open: (String) -> Unit, rank: Int = 0) =
     Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(20.dp)) { open(a.s("id")) }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(a.s("icon"), 60)
+        AppIcon(a.s("icon"), 56)
         if (rank > 0) Text("$rank", Modifier.padding(start = 12.dp), fontWeight = FontWeight.ExtraBold)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(a.s("name"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -131,7 +150,7 @@ private fun AppRow(a: JSONObject, open: (String) -> Unit, rank: Int = 0) =
 private fun AppList(list: List<JSONObject>, open: (String) -> Unit, modifier: Modifier, ranked: Boolean = false) =
     Column(modifier.panel().padding(vertical = 6.dp)) {
         list.forEachIndexed { i, a ->
-            if (i > 0) HorizontalDivider(Modifier.padding(start = 86.dp, end = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            if (i > 0) HorizontalDivider(Modifier.padding(start = 82.dp, end = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
             AppRow(a, open, if (ranked) i + 1 else 0)
         }
     }
@@ -139,7 +158,7 @@ private fun AppList(list: List<JSONObject>, open: (String) -> Unit, modifier: Mo
 /** Sideways shelf, three apps per panel, with the next one peeking in. */
 private fun LazyListScope.shelf(list: List<JSONObject>, open: (String) -> Unit) = item {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-        items(list.chunked(3)) { AppList(it, open, Modifier.width(310.dp)) }
+        items(list.chunked(3)) { AppList(it, open, Modifier.width(300.dp)) }
     }
 }
 
@@ -149,7 +168,7 @@ fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) = Page {
     item { Updates(vm, open) }
     load(vm, "/today") { data ->
         items(data.list("featured")) { f ->
-            Box(Modifier.fillMaxWidth().height(420.dp)
+            Box(Modifier.fillMaxWidth().height(320.dp)
                 .softShadow(24.dp, Color(0x33000000), 28.dp, 14.dp)
                 .tap(RoundedCornerShape(24.dp)) { open(f.s("app_id")) }
                 .background(Color(0xFF1C1C1C))) {
@@ -261,22 +280,22 @@ fun AppPage(vm: StoreViewModel, id: String) {
     val context = LocalContext.current
     val path = "/apps/$id"
     LaunchedEffect(path) { vm.load(path) }
-    Page(top = 84) {
+    Page(top = 64) {
         val full = (vm.pages[path] as? Load.Done)?.json
         val head = full ?: vm.card(id)
         if (head != null) item {
-            Row {
-                AppIcon(head.s("icon"), 116)
-                Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(6.dp)) {
-                    Text(head.s("name"), style = MaterialTheme.typography.headlineSmall)
-                    if (full != null) {
-                        Text(full.optJSONObject("developer")?.s("name").orEmpty(), color = muted)
-                        GetButton(full)
-                    } else {
-                        Box(Modifier.size(120.dp, 14.dp).placeholder())
-                        Box(Modifier.size(92.dp, 36.dp).placeholder(RoundedCornerShape(18.dp)))
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(head.s("icon"), 80)
+                    Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
+                        Text(head.s("name"), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                        else Box(Modifier.size(120.dp, 14.dp).placeholder())
+                        if (head.s("summary").isNotEmpty()) Text(head.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                if (full != null) GetButton(full)
+                else Box(Modifier.fillMaxWidth().height(44.dp).placeholder(RoundedCornerShape(22.dp)))
             }
         }
         load(vm, path) { a ->
@@ -289,7 +308,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(a.strings("screenshots")) { AsyncImage(it, "Screenshot", Modifier.height(400.dp).widthIn(min = 190.dp).clip(RoundedCornerShape(26.dp))) }
+                    items(a.strings("screenshots")) { AsyncImage(it, "Screenshot", Modifier.height(320.dp).widthIn(min = 150.dp).clip(RoundedCornerShape(16.dp))) }
                 }
             }
             block("About", a.s("description"))
@@ -315,13 +334,17 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
     val percent = installer.progress[id]
     val update = have != null && have < a.optLong("version_code")
     if (percent != null) {
-        Row(Modifier.tap(CircleShape) { installer.pause(id) }.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(36.dp), strokeWidth = 3.dp,
-                trackColor = MaterialTheme.colorScheme.secondaryContainer)
-            Text("$percent%  Pause", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                Text("Downloading $percent%", style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth(),
+                    trackColor = MaterialTheme.colorScheme.secondaryContainer)
+            }
+            Capsule("Pause") { installer.pause(id) }
         }
     } else {
-        Capsule(if (update) "Update" else if (have != null) "Open" else "Get", filled = true, enabled = have == null || update || launch != null) {
+        Capsule(if (update) "Update" else if (have != null) "Open" else "Get", Modifier.fillMaxWidth().heightIn(min = 44.dp),
+            filled = true, enabled = have == null || update || launch != null) {
             if (have != null && !update) launch?.let { context.startActivity(it) } else installer.get(a)
         }
     }

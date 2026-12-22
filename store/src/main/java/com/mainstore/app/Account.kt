@@ -8,7 +8,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
-import androidx.credentials.exceptions.GetCredentialException
 import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -71,16 +70,8 @@ object Session {
     }
 }
 
-/** Short code that tells us where a failure happened, without showing details. */
-private fun errorId(e: Exception): String = when (e) {
-    is GetCredentialException -> {
-        val number = Regex("\\[(\\d+)]").find(e.errorMessage?.toString().orEmpty())?.groupValues?.get(1)
-        "G-" + e.type.substringAfterLast('.') + if (number == null) "" else "-$number"
-    }
-    is java.io.IOException -> "offline"
-    is IllegalStateException -> "S-" + e.message.orEmpty()
-    else -> e.javaClass.simpleName
-}
+/** Only the server's random reference is shown; the cause stays in the server log. */
+private fun reference(e: Exception) = (e as? ApiError)?.message?.takeIf { it.isNotBlank() }?.let { "\nError ID: $it" }.orEmpty()
 
 @Composable
 private fun Line(icon: ImageVector?, text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
@@ -105,7 +96,7 @@ fun ProfilePage(open: (String) -> Unit) {
         busy = true
         message = ""
         try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            message = "Something went wrong. Try again.\nError ID: ${errorId(e)}"
+            message = "Something went wrong. Try again." + reference(e)
         }
         busy = false
     }
@@ -122,12 +113,12 @@ fun ProfilePage(open: (String) -> Unit) {
     LaunchedEffect(Unit) {
         try { refresh() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             if (Session.access(context) == null) { user = null; apps = emptyList() }
-            else if (user == null) message = "Something went wrong. Try again.\nError ID: ${errorId(e)}"
+            else if (user == null) message = "Something went wrong. Try again." + reference(e)
         }
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, end = 20.dp, top = 84.dp, bottom = 40.dp), Arrangement.spacedBy(18.dp)) {
+        .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 40.dp), Arrangement.spacedBy(18.dp)) {
         Text("Account", style = MaterialTheme.typography.displaySmall)
         val u = user
         if (u == null && Session.access(context) != null && message.isEmpty()) {

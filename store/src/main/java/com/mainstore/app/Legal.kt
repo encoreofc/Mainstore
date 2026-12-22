@@ -13,67 +13,85 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 
 /** Raise this when the texts change, so that everyone is asked again. */
-private const val LEGAL_VERSION = 1
+private const val LEGAL_VERSION = 2
 private const val CONTACT = "jahidhasanofficial397@gmail.com"
 
+private class Doc(val title: String, val about: String, val sections: List<Pair<String, String>>)
+
 private val documents = listOf(
-    "Terms of Service" to """
-Effective 22 December 2026.
-
-Mainstore lets you browse, download and review Android apps published by developers.
-
-Apps belong to their developers, who are responsible for them. We review submissions, but a review cannot guarantee that an app is free of harm or errors. Check permissions before you install.
-
-Do not misuse the service: no malware, attacks, automated abuse, fake ratings or content that breaks the law or another person’s rights.
-
-We may remove content or block accounts that break these terms. The service is provided as it is, without warranties, to the extent the law allows. Your legal rights as a consumer are not limited.
-
-If the terms change, you will be asked to agree again.
-
-Contact: $CONTACT
-""",
-    "Privacy Policy" to """
-Effective 22 December 2026.
-
-You can browse and download without an account.
-
-If you sign in with Google, we store your name, email address and picture, your sign-in sessions, the apps you download, and your reviews, votes and reports. Developers also give a developer name, contact email and optional website and description, which may be shown in the store.
-
-To show updates, the app sends the names and versions of apps installed by Mainstore.
-
-Your network address is used to limit abuse. Data is processed by Cloudflare and Turso, and sign-in by Google. We do not sell your data or show ads.
-
-You can delete your account in Account. This removes your profile, reviews and download history, and takes your published apps out of the store. Reports and moderation records may be kept.
-
-Questions or requests: $CONTACT
-""",
-    "Developer Policy" to """
-Publish only apps you have the right to distribute.
-
-No malware, spyware, hidden data collection, impersonation or misleading descriptions. Ask only for permissions the app needs, and tell users what data you collect.
-
-Updates must keep the same package name and signing key and use a higher version code.
-
-We may reject or remove any app that breaks these rules. To report an infringement, write to $CONTACT.
-""",
+    Doc("Terms of Service", "The rules for using Mainstore", listOf(
+        "The service" to "Mainstore lets you discover, download and review Android apps published by independent developers. By using Mainstore you agree to these Terms.",
+        "Apps and developers" to "Each app is provided by its developer, who is responsible for its content, performance and data practices. We review submissions, but no review can guarantee that an app is free of errors or harm. Check the permissions before you install.",
+        "Your use" to "Mainstore and the apps obtained through it are for your personal use unless a developer allows otherwise. Do not copy, resell or redistribute apps without permission.",
+        "Conduct" to "You may not distribute malware, interfere with or bypass security measures, collect other people’s data, or use automated means to abuse the service.",
+        "Ratings and reviews" to "Reviews must be honest and based on your own experience. Paid or automated ratings, abuse, spam, impersonation and private information are not allowed.",
+        "Your account" to "You are responsible for activity on your account. You may delete it at any time from the Account page.",
+        "Enforcement" to "We may remove content or restrict accounts that break these Terms.",
+        "Liability" to "The service is provided as available, without warranties, to the extent the law allows. Nothing here limits the rights you have by law.",
+        "Changes" to "When these Terms change in a material way, we will ask you to agree again.",
+        "Contact" to "$CONTACT",
+    )),
+    Doc("Privacy Policy", "What we collect and why", listOf(
+        "Without an account" to "You can browse and download without signing in.",
+        "Account data" to "When you sign in with Google we store your name, email address, picture, sign-in sessions, downloaded apps, reviews, votes and reports.",
+        "Developer data" to "Developers also provide a name, a contact email and, optionally, a website and description, which may be shown in the store.",
+        "Updates" to "To find updates, the app sends the names and versions of apps installed by Mainstore.",
+        "Security" to "Your network address is used to limit abuse.",
+        "Processors" to "Cloudflare and Turso process store data. Google processes sign-in. We do not sell your data or show advertising.",
+        "Deletion" to "Deleting your account removes your profile, reviews and download history, and takes your published apps out of the store. Reports and moderation records may be kept.",
+        "Contact" to "$CONTACT",
+    )),
+    Doc("Developer Policy", "Standards for publishing apps", listOf(
+        "Ownership" to "Publish only apps you have the right to distribute.",
+        "Safety" to "Malware, spyware, hidden data collection, impersonation and misleading descriptions are not allowed.",
+        "Permissions and data" to "Request only the permissions your app needs and tell users what data you collect.",
+        "Updates" to "Keep the same package name and signing key, and use a higher version code.",
+        "Enforcement" to "We may reject or remove any app that breaks these rules. Report infringements to $CONTACT.",
+    )),
 )
 
 @Composable
-private fun Reader(index: Int, close: () -> Unit) = AlertDialog(
-    onDismissRequest = close,
-    title = { Text(documents[index].first) },
-    text = { Text(documents[index].second.trim(), Modifier.verticalScroll(rememberScrollState())) },
-    confirmButton = { TextButton(close) { Text("Close") } })
+private fun Reader(doc: Doc, close: () -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxSize(), color = colors.background) {
+        Column {
+            Row(Modifier.height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(close) { Icon(Glyph.back, "Back") }
+                Text(doc.title, style = MaterialTheme.typography.titleMedium)
+            }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(20.dp)) {
+                Text("Effective 22 December 2026", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                doc.sections.forEach { (head, body) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(head, style = MaterialTheme.typography.titleMedium)
+                        Text(body, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun LegalLinks() {
-    var open by remember { mutableStateOf<Int?>(null) }
+    var open by remember { mutableStateOf<Doc?>(null) }
     Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
-        documents.forEachIndexed { i, d ->
-            Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(16.dp)) { open = i }.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text(d.first, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        documents.forEach { d ->
+            Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(16.dp)) { open = d }.padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(d.title, style = MaterialTheme.typography.titleMedium)
+                    Text(d.about, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
                 Icon(Glyph.next, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -88,20 +106,32 @@ fun Consent(content: @Composable () -> Unit) {
     val prefs = remember { context.getSharedPreferences("legal", 0) }
     var agreed by remember { mutableStateOf(prefs.getInt("agreed", 0) >= LEGAL_VERSION) }
     if (agreed) return content()
+    var checked by rememberSaveable { mutableStateOf(false) }
+    val icon = remember { context.packageManager.getApplicationIcon(context.packageName) }
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().background(colors.background).systemBarsPadding()
-        .verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(18.dp)) {
-        Spacer(Modifier.height(40.dp))
-        Text("Welcome to Mainstore", style = MaterialTheme.typography.displaySmall)
-        Text("Please read these before you continue.", color = colors.onSurfaceVariant)
-        LegalLinks()
-        Box(Modifier.fillMaxWidth().tap(CircleShape) {
-            prefs.edit().putInt("agreed", LEGAL_VERSION).apply()
-            agreed = true
-        }.background(colors.onBackground).heightIn(min = 54.dp), Alignment.Center) {
-            Text("Agree and continue", color = colors.background, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().background(colors.background).systemBarsPadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+            Arrangement.spacedBy(14.dp)) {
+            Spacer(Modifier.height(24.dp))
+            AsyncImage(icon, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+            Text("Welcome to Mainstore", style = MaterialTheme.typography.displaySmall, color = colors.onBackground)
+            Text("Please review the terms that govern the store and how your information is handled.", color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            LegalLinks()
         }
-        Text("By continuing you agree to the Terms of Service and confirm you have read the Privacy Policy.",
-            color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.fillMaxWidth().padding(16.dp).panel().padding(16.dp), Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) { checked = it },
+                verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked, null)
+                Text("I agree to the Terms of Service and have read the Privacy Policy.",
+                    Modifier.padding(start = 12.dp), color = colors.onSurface, style = MaterialTheme.typography.bodyMedium)
+            }
+            Box(Modifier.fillMaxWidth().tap(RoundedCornerShape(14.dp), checked) {
+                prefs.edit().putInt("agreed", LEGAL_VERSION).apply()
+                agreed = true
+            }.background(if (checked) colors.primary else colors.secondaryContainer).height(50.dp), Alignment.Center) {
+                Text("Continue", color = if (checked) colors.onPrimary else colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
