@@ -63,7 +63,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
     LaunchedEffect(key, list == null) { if (list == null) run { fetch(1) } }
 
     val mine = list?.firstOrNull { it.optBoolean("mine") }
-    Column(Modifier.fillMaxWidth().panel().padding(20.dp), Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         Text("Ratings and reviews", style = MaterialTheme.typography.titleLarge)
         val total = app.optInt("rating_count")
         if (total > 0) Row(verticalAlignment = Alignment.CenterVertically) {

@@ -45,7 +45,7 @@ fun Updates(vm: StoreViewModel, open: (String) -> Unit) {
     val waiting = remember(resumed, vm.reviews["updates"]) {
         vm.reviews["updates"].orEmpty().filter { (version(it.s("package")) ?: Long.MAX_VALUE) < it.optLong("version_code") }
     }
-    if (waiting.isNotEmpty()) Column(Modifier.fillMaxWidth().panel().padding(20.dp), Arrangement.spacedBy(12.dp)) {
+    if (waiting.isNotEmpty()) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         Text("Updates available", style = MaterialTheme.typography.titleLarge)
         waiting.forEach { a ->
             Row(verticalAlignment = Alignment.CenterVertically) {

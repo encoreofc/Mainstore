@@ -72,7 +72,7 @@ private fun LazyListScope.title(text: String, over: String = "") = item {
 private fun LazyListScope.heading(text: String) = item { Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleLarge) }
 
 private fun LazyListScope.note(icon: ImageVector, head: String, body: String) = item {
-    Column(Modifier.fillMaxWidth().panel().padding(horizontal = 28.dp, vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, null, Modifier.size(40.dp), tint = muted)
         Spacer(Modifier.height(18.dp))
         Text(head, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -90,9 +90,9 @@ fun Modifier.placeholder(shape: RoundedCornerShape = RoundedCornerShape(8.dp)): 
 }
 
 @Composable
-fun SkeletonRows(count: Int = 4) = Column(Modifier.fillMaxWidth().panel().padding(vertical = 6.dp)) {
+fun SkeletonRows(count: Int = 4) = Column(Modifier.fillMaxWidth()) {
     repeat(count) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(60.dp).placeholder(RoundedCornerShape(14.dp)))
             Column(Modifier.padding(start = 12.dp), Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(140.dp, 14.dp).placeholder())
@@ -107,7 +107,7 @@ private fun LazyListScope.load(vm: StoreViewModel, path: String, content: LazyLi
     when (val state = vm.pages[path]) {
         is Load.Done -> content(state.json)
         is Load.Failed -> item {
-            Column(Modifier.fillMaxWidth().panel().padding(28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().padding(28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 Icon(Glyph.offline, null, Modifier.size(40.dp), tint = muted)
                 Text("Something went wrong", style = MaterialTheme.typography.titleMedium)
                 if (state.id.isNotBlank() && state.id != "offline") Text("Error ID: ${state.id}", color = muted, style = MaterialTheme.typography.bodySmall)
@@ -134,7 +134,7 @@ private fun AppIcon(url: String, size: Int) = AsyncImage(url.ifEmpty { null }, n
 
 @Composable
 private fun AppRow(a: JSONObject, open: (String) -> Unit, rank: Int = 0) =
-    Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(20.dp)) { open(a.s("id")) }.padding(horizontal = 14.dp, vertical = 10.dp),
+    Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(12.dp)) { open(a.s("id")) }.padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         AppIcon(a.s("icon"), 56)
         if (rank > 0) Text("$rank", Modifier.padding(start = 12.dp), fontWeight = FontWeight.ExtraBold)
@@ -145,15 +145,10 @@ private fun AppRow(a: JSONObject, open: (String) -> Unit, rank: Int = 0) =
         Capsule("View") { open(a.s("id")) }
     }
 
-/** Rows inside one white panel, separated by hairlines. */
+/** Rows sit directly on the page, without a card around them. */
 @Composable
 private fun AppList(list: List<JSONObject>, open: (String) -> Unit, modifier: Modifier, ranked: Boolean = false) =
-    Column(modifier.panel().padding(vertical = 6.dp)) {
-        list.forEachIndexed { i, a ->
-            if (i > 0) HorizontalDivider(Modifier.padding(start = 82.dp, end = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            AppRow(a, open, if (ranked) i + 1 else 0)
-        }
-    }
+    Column(modifier) { list.forEachIndexed { i, a -> AppRow(a, open, if (ranked) i + 1 else 0) } }
 
 /** Sideways shelf, three apps per panel, with the next one peeking in. */
 private fun LazyListScope.shelf(list: List<JSONObject>, open: (String) -> Unit) = item {
@@ -266,7 +261,7 @@ private fun RowScope.Stat(label: String, value: String) = Column(Modifier.weight
 }
 
 private fun LazyListScope.block(head: String, body: String, icon: ImageVector? = null) = item {
-    Column(Modifier.fillMaxWidth().panel().padding(20.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) Icon(icon, null, Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
             Text(head, style = MaterialTheme.typography.titleMedium)
@@ -300,7 +295,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
         }
         load(vm, path) { a ->
             item {
-                Row(Modifier.fillMaxWidth().panel().padding(vertical = 16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Stat("Rating", if (a.isNull("rating")) "New" else "★ ${a.s("rating")}")
                     Stat("Size", Formatter.formatShortFileSize(context, a.optLong("size")))
                     Stat("Version", a.s("version_name"))
