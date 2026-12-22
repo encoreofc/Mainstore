@@ -165,6 +165,15 @@ fun ProfilePage(open: (String) -> Unit) {
             }
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         }
+        Text("Appearance", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth().panel().padding(12.dp), Arrangement.spacedBy(8.dp)) {
+            listOf("System", "Light", "Dark").forEachIndexed { i, name ->
+                Capsule(name, Modifier.weight(1f), filled = Appearance.mode == i) {
+                    Appearance.mode = i
+                    context.getSharedPreferences("ui", 0).edit().putInt("theme", i).apply()
+                }
+            }
+        }
         LegalLinks()
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Delete account?") },

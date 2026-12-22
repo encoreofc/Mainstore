@@ -27,6 +27,21 @@ object Glyph {
     val signOut = line("signOut", "M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3 M15.500 8l4 4-4 4 M19 12H9.500")
     val trash = line("trash", "M4.500 7h15 M9.500 7V4.500h5V7 M6.500 7l.9 11.200a2 2 0 0 0 2 1.800h5.200a2 2 0 0 0 2-1.800L17.500 7 M10 11v5 M14 11v5")
 
+    val camera = line("camera", "M4 8h3l2-2.5h6L17 8h3v11H4z M12 10a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7z")
+    val mic = line("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21")
+    val pin = line("pin", "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z M12 7.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5z")
+    val folder = line("folder", "M3.5 6.5h6l2 2.5h9v10h-17z")
+    val phone = line("phone", "M6 3.5h3l1.5 4.5-2 1.5a12 12 0 0 0 6 6l1.5-2 4.5 1.5v3a2 2 0 0 1-2 2C10.5 20 4 13.500 4 5.5a2 2 0 0 1 2-2z")
+    val message = line("message", "M4 5h16v11H9l-5 4z")
+    val bell = line("bell", "M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z M10 21h4")
+    val globe = line("globe", "M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z M3 12h18 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z")
+    val bluetooth = line("bluetooth", "M7 7.5l10 9-5 4.5V3l5 4.5-10 9")
+    val calendar = line("calendar", "M4 5.5h16V20H4z M4 10h16 M8 3v4 M16 3v4")
+    val pulse = line("pulse", "M3 12h4l2.5-6 5 12 2.5-6h4")
+    val download = line("download", "M12 4v11 M7.5 10.5L12 15l4.5-4.5 M5 20h14")
+    val layers = line("layers", "M12 4l9 5-9 5-9-5z M3 14l9 5 9-5")
+    val key = line("key", "M8 10a4 4 0 1 1 0 8a4 4 0 0 1 0-8z M11 11l8.5-8 M16.5 6l3 3")
+
     private fun solid(name: String, data: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .addPath(addPathNodes(data), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black)).build()
 

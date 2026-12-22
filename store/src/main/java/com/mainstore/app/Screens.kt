@@ -4,6 +4,7 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
@@ -134,7 +135,7 @@ private fun AppIcon(url: String, size: Int) = AsyncImage(url.ifEmpty { null }, n
 
 @Composable
 private fun AppRow(a: JSONObject, open: (String) -> Unit, rank: Int = 0) =
-    Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(12.dp)) { open(a.s("id")) }.padding(vertical = 9.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open(a.s("id")) }.padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         AppIcon(a.s("icon"), 56)
         if (rank > 0) Text("$rank", Modifier.padding(start = 12.dp), fontWeight = FontWeight.ExtraBold)
@@ -260,12 +261,10 @@ private fun RowScope.Stat(label: String, value: String) = Column(Modifier.weight
     Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private fun LazyListScope.block(head: String, body: String, icon: ImageVector? = null) = item {
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) Icon(icon, null, Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(head, style = MaterialTheme.typography.titleMedium)
-        }
+private fun LazyListScope.block(head: String, body: String) = item {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        HorizontalDivider(Modifier.padding(bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Text(head, style = MaterialTheme.typography.titleLarge)
         Text(body, color = muted)
     }
 }
@@ -303,13 +302,12 @@ fun AppPage(vm: StoreViewModel, id: String) {
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(a.strings("screenshots")) { AsyncImage(it, "Screenshot", Modifier.height(320.dp).widthIn(min = 150.dp).clip(RoundedCornerShape(16.dp))) }
+                    items(a.strings("screenshots")) { AsyncImage(it, "Screenshot", Modifier.size(180.dp, 320.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondaryContainer)) }
                 }
             }
             block("About", a.s("description"))
             if (a.s("whats_new").isNotEmpty()) block("What’s new", a.s("whats_new"))
-            val permissions = a.strings("permissions")
-            block("Permissions", if (permissions.isEmpty()) "No special permissions" else permissions.joinToString("\n") { it.substringAfterLast('.').replace('_', ' ').lowercase() }, Glyph.shield)
+            item { Permissions(a.strings("permissions")) }
             item { Reviews(vm, a) }
         }
     }

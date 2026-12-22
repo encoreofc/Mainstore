@@ -75,9 +75,9 @@ fun Modifier.panel(radius: Dp = 22.dp): Modifier {
 
 /** Shrinks a little while held, then springs back. */
 @Composable
-fun Modifier.pressScale(source: InteractionSource, down: Float = .96f): Modifier {
+fun Modifier.pressScale(source: InteractionSource, down: Float = .96f, damping: Float = .5f): Modifier {
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) down else 1f, spring(.5f, 600f), label = "press")
+    val scale by animateFloatAsState(if (pressed) down else 1f, spring(damping, 600f), label = "press")
     return graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
@@ -85,7 +85,7 @@ fun Modifier.pressScale(source: InteractionSource, down: Float = .96f): Modifier
 @Composable
 fun Modifier.tap(shape: Shape, enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
-    return pressScale(source).clip(shape).clickable(source, ripple(), enabled = enabled, onClick = onClick)
+    return pressScale(source, damping = 1f).clip(shape).clickable(source, ripple(), enabled = enabled, onClick = onClick)
 }
 
 private const val LENS = """

@@ -109,6 +109,18 @@ private fun scan(c: Context, id: String): String {
     return "${p.packageName}\nSHA-256 $sha\nRisky: " + perms.filter { x -> risky.any { it in x } }.joinToString { it.substringAfterLast('.') }.ifEmpty { "none found" }
 }
 
+/** Refused on the phone, before anything is uploaded. */
+private fun checkScreenshot(c: Context, uri: Uri) {
+    val size = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    c.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it, null, size) }
+    val short = minOf(size.outWidth, size.outHeight)
+    val long = maxOf(size.outWidth, size.outHeight)
+    if (size.outMimeType !in listOf("image/png", "image/jpeg")) throw ApiError("screenshot_must_be_PNG_or_JPEG", "local")
+    if (short < 320 || long > 3840 || long > short * 2.3) throw ApiError("screenshot_size_not_allowed", "local")
+    val bytes = c.contentResolver.openInputStream(uri)!!.use { it.readBytes().size }
+    if (bytes > 8 * 1024 * 1024) throw ApiError("screenshot_over_8_MB", "local")
+}
+
 private class Act(val busy: Boolean, val go: (suspend () -> Unit) -> Unit)
 
 @Composable
@@ -245,7 +257,14 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
         }
     }
     val icon = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { image(it, "PUT", "icon", "Icon added") }
-    val shot = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { image(it, "POST", "screenshots", "Screenshot added") }
+    val shot = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) act.go {
+            checkScreenshot(c, uri)
+            Session.call(c, "GET", "/me")
+            raw(c, "POST", "/dev/apps/$id/screenshots", c.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
+            done = "Screenshot added"
+        }
+    }
     val apk = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) act.go { upload(c, a, uri, notes); done = "APK uploaded" }
     }
@@ -255,6 +274,7 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
     Capsule(if (d.s("icon_key").isEmpty()) "Choose icon" else "Change icon ✓", enabled = !act.busy) { icon.launch("image/*") }
     val shots = d.strings("screenshots").size
     Capsule(if (shots == 0) "Add screenshot" else "Add screenshot ($shots added)", enabled = !act.busy) { shot.launch("image/*") }
+    Text("Screenshots: PNG or JPEG, 320–3840 px, long side up to 2.3× the short side, 8 MB max.", style = MaterialTheme.typography.bodySmall)
     if (cat.isEmpty()) Text("Choose a category above.")
     Field("What’s new (write before uploading the APK)", notes) { notes = it.take(2000) }
     Capsule(if (a.list("versions").any { it.s("status") == "draft" && it.optInt("uploaded") == 1 }) "Replace APK ✓" else "Upload APK", enabled = !act.busy) { apk.launch("*/*") }

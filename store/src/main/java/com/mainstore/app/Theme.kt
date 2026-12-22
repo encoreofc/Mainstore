@@ -2,7 +2,13 @@ package com.mainstore.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import android.app.Activity
+import android.content.res.Configuration
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -22,8 +28,31 @@ private val Dark = darkColorScheme(
     outlineVariant = Color(0x29FFFFFF), surfaceContainerHigh = Color(0xFF2C2C2E),
 )
 
+/** 0 follows the phone, 1 light, 2 dark. */
+object Appearance { var mode by mutableIntStateOf(0) }
+
 @Composable
 fun MainstoreTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    remember { Appearance.mode = context.getSharedPreferences("ui", 0).getInt("theme", 0) }
+    val system = isSystemInDarkTheme()
+    val dark = when (Appearance.mode) { 1 -> false; 2 -> true; else -> system }
+    val device = LocalConfiguration.current
+    // Everything that asks whether the screen is dark gets the chosen answer.
+    val config = remember(device, dark) {
+        Configuration(device).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+    }
+    val view = LocalView.current
+    SideEffect {
+        (view.context as? Activity)?.window?.let {
+            val bars = WindowCompat.getInsetsController(it, view)
+            bars.isAppearanceLightStatusBars = !dark
+            bars.isAppearanceLightNavigationBars = !dark
+        }
+    }
     val base = Typography()
     val type = base.copy(
         displaySmall = base.displaySmall.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
@@ -31,5 +60,7 @@ fun MainstoreTheme(content: @Composable () -> Unit) {
         titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
     )
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = type, content = content)
+    CompositionLocalProvider(LocalConfiguration provides config) {
+        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = type, content = content)
+    }
 }
