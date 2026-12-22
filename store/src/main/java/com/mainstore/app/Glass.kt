@@ -115,11 +115,11 @@ fun Modifier.liquidGlass(source: GlassSource, haze: HazeState, radius: Dp): Modi
         Color.White.copy(if (dark) .06f else .15f),
         Color.White.copy(if (dark) .25f else .9f),
     ))
-    val fill = surface.copy(alpha = if (dark) .52f else .58f)
-    val shadowed = softShadow(radius, Color(0x1A000000), 18.dp, 6.dp)
+    val fill = surface.copy(alpha = if (dark) .42f else .48f)
+    val shadowed = softShadow(radius, Color(0x2E000000), 24.dp, 10.dp)
     val base = if (Build.VERSION.SDK_INT >= 33) shadowed.lens(source, radius, fill)
         else shadowed.clip(shape).hazeEffect(haze, HazeStyle(backgroundColor = surface, tint = HazeTint(fill), blurRadius = 28.dp))
-    return base.border(.7.dp, rim, shape)
+    return base.border(1.2.dp, rim, shape)
 }
 
 @RequiresApi(33)
