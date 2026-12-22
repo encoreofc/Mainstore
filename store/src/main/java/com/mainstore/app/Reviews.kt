@@ -64,7 +64,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
 
     val mine = list?.firstOrNull { it.optBoolean("mine") }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-        Text("Ratings and reviews", style = MaterialTheme.typography.titleLarge)
+        SectionHead("Ratings and reviews")
         val total = app.optInt("rating_count")
         if (total > 0) Row(verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

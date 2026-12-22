@@ -101,11 +101,8 @@ fun Store(vm: StoreViewModel = viewModel()) {
     Box(Modifier.fillMaxSize().background(background)) {
         Box(Modifier.fillMaxSize().nestedScroll(scroll).hazeSource(haze).glassSource(source).ambient()) {
             AnimatedContent(stack.size to (page ?: tab.name), label = "page", transitionSpec = {
-                val depth = (targetState.first - initialState.first).sign
-                // Short and without overshoot, and no size animation, so the page does not shake.
-                if (depth == 0) (fadeIn(tween(140)) togetherWith fadeOut(tween(90))) using null
-                else ((slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 10 * depth } + fadeIn(tween(200))) togetherWith
-                    fadeOut(tween(100))) using null
+                // Fade only: nothing moves sideways or changes size.
+                (fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(60))) using null
             }) { (depth, key) ->
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground,
                     LocalAccount provides { open("profile") }) {

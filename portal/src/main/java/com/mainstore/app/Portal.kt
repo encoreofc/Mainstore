@@ -273,7 +273,9 @@ private fun Editor(a: JSONObject, d: JSONObject, cats: List<JSONObject>, act: Ac
     cats.forEach { k -> Row { RadioButton(cat == k.s("id"), { cat = k.s("id") }); Text(k.s("name"), Modifier.padding(top = 12.dp)) } }
     Capsule(if (d.s("icon_key").isEmpty()) "Choose icon" else "Change icon ✓", enabled = !act.busy) { icon.launch("image/*") }
     val shots = d.strings("screenshots").size
-    Capsule(if (shots == 0) "Add screenshot" else "Add screenshot ($shots added)", enabled = !act.busy) { shot.launch("image/*") }
+    Text("Screenshots: 2 to 8, PNG or JPEG, up to 8 MB each. Each side 320 to 3840 px; long side at most 2.3 times the short side. Recommended 1080 × 1920.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    Capsule(if (shots == 0) "Add screenshot" else "Add screenshot ($shots of 8)", enabled = !act.busy && shots < 8) { shot.launch("image/*") }
     Text("Screenshots: PNG or JPEG, 320–3840 px, long side up to 2.3× the short side, 8 MB max.", style = MaterialTheme.typography.bodySmall)
     if (cat.isEmpty()) Text("Choose a category above.")
     Field("What’s new (write before uploading the APK)", notes) { notes = it.take(2000) }

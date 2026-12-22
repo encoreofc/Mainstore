@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
@@ -46,11 +48,13 @@ fun MainstoreTheme(content: @Composable () -> Unit) {
         }
     }
     val view = LocalView.current
+    val scheme = if (dark) Dark else Light
     SideEffect {
         (view.context as? Activity)?.window?.let {
             val bars = WindowCompat.getInsetsController(it, view)
             bars.isAppearanceLightStatusBars = !dark
             bars.isAppearanceLightNavigationBars = !dark
+            it.setBackgroundDrawable(ColorDrawable(scheme.background.toArgb()))
         }
     }
     val base = Typography()
@@ -61,6 +65,8 @@ fun MainstoreTheme(content: @Composable () -> Unit) {
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
     )
     CompositionLocalProvider(LocalConfiguration provides config) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = type, content = content)
+        MaterialTheme(colorScheme = scheme, typography = type) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }

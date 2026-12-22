@@ -264,8 +264,8 @@ private fun RowScope.Stat(label: String, value: String) = Column(Modifier.weight
 private fun LazyListScope.block(head: String, body: String) = item {
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         HorizontalDivider(Modifier.padding(bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        Text(head, style = MaterialTheme.typography.titleLarge)
-        Text(body, color = muted)
+        SectionHead(head)
+        Text(body, color = muted, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -274,6 +274,9 @@ fun AppPage(vm: StoreViewModel, id: String) {
     val context = LocalContext.current
     val path = "/apps/$id"
     LaunchedEffect(path) { vm.load(path) }
+    var settled by remember { mutableStateOf(false) }
+    // The heavy part is built after the page has faded in.
+    LaunchedEffect(Unit) { delay(280); settled = true }
     Page(top = 64) {
         val full = (vm.pages[path] as? Load.Done)?.json
         val head = full ?: vm.card(id)
@@ -284,7 +287,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
                     Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
                         Text(head.s("name"), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                        else Box(Modifier.size(120.dp, 14.dp).placeholder())
+                        else Text(" ", Modifier.width(120.dp).placeholder(), style = MaterialTheme.typography.bodyMedium)
                         if (head.s("summary").isNotEmpty()) Text(head.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -292,7 +295,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
                 else Box(Modifier.fillMaxWidth().height(44.dp).placeholder(RoundedCornerShape(22.dp)))
             }
         }
-        load(vm, path) { a ->
+        if (settled) load(vm, path) { a ->
             item {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Stat("Rating", if (a.isNull("rating")) "New" else "★ ${a.s("rating")}")
@@ -302,7 +305,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(a.strings("screenshots")) { AsyncImage(it, "Screenshot", Modifier.size(180.dp, 320.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondaryContainer)) }
+                    items(a.strings("screenshots")) { Shot(it) }
                 }
             }
             block("About", a.s("description"))
@@ -311,6 +314,16 @@ fun AppPage(vm: StoreViewModel, id: String) {
             item { Reviews(vm, a) }
         }
     }
+}
+
+/** Play style: one height for portrait, a lower one for landscape; width follows the picture. */
+@Composable
+private fun Shot(url: String) {
+    var ratio by remember(url) { mutableFloatStateOf(9f / 16f) }
+    val height = if (ratio > 1f) 176.dp else 296.dp
+    AsyncImage(url, "Screenshot", Modifier.size(height * ratio, height).clip(RoundedCornerShape(12.dp))
+        .background(MaterialTheme.colorScheme.secondaryContainer), contentScale = ContentScale.Crop,
+        onSuccess = { val s = it.painter.intrinsicSize; if (s.height > 0f) ratio = (s.width / s.height).coerceIn(1 / 2.3f, 2.3f) })
 }
 
 @Composable

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private class Kind(val keys: List<String>, val icon: ImageVector, val title: String, val about: String)
 
@@ -31,25 +32,42 @@ private val kinds = listOf(
 )
 
 @Composable
+fun SectionHead(text: String) = Text(text, Modifier.padding(top = 8.dp, bottom = 2.dp), color = MaterialTheme.colorScheme.onBackground,
+    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold))
+
+private val exact = mapOf(
+    "CAMERA" to "Take pictures and videos", "RECORD_AUDIO" to "Record audio",
+    "ACCESS_FINE_LOCATION" to "Precise location", "ACCESS_COARSE_LOCATION" to "Approximate location",
+    "ACCESS_BACKGROUND_LOCATION" to "Location while in the background",
+    "READ_CONTACTS" to "Read your contacts", "WRITE_CONTACTS" to "Change your contacts",
+    "READ_SMS" to "Read text messages", "SEND_SMS" to "Send text messages", "CALL_PHONE" to "Make phone calls",
+    "READ_PHONE_STATE" to "Read phone status", "POST_NOTIFICATIONS" to "Send notifications",
+    "READ_MEDIA_IMAGES" to "Read photos", "READ_MEDIA_VIDEO" to "Read videos", "READ_MEDIA_AUDIO" to "Read audio files",
+    "INTERNET" to "Full network access", "ACCESS_NETWORK_STATE" to "View network connections",
+    "ACCESS_WIFI_STATE" to "View Wi-Fi connections",
+)
+
+@Composable
 fun Permissions(all: List<String>) {
     val names = all.map { it.substringAfterLast('.') }.filter { it != "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" }
     val used = kinds.filter { k -> names.any { n -> k.keys.any { it in n } } }
     val rest = names.filter { n -> kinds.none { k -> k.keys.any { it in n } } }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         HorizontalDivider(Modifier.padding(bottom = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        Text("Permissions", style = MaterialTheme.typography.titleLarge)
+        SectionHead("Permissions")
         if (used.isEmpty() && rest.isEmpty()) PermissionRow(Glyph.shield, "No special permissions", "")
-        used.forEach { PermissionRow(it.icon, it.title, it.about) }
+        used.forEach { k ->
+            val lines = names.filter { n -> k.keys.any { it in n } }.mapNotNull { exact[it] }.distinct()
+            PermissionRow(k.icon, k.title, if (lines.isEmpty()) k.about else lines.joinToString("\n"))
+        }
         if (rest.isNotEmpty()) PermissionRow(Glyph.key, "Other access", rest.joinToString { it.replace('_', ' ').lowercase() })
     }
 }
 
 @Composable
-private fun PermissionRow(icon: ImageVector, title: String, about: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), Alignment.Center) {
-        Icon(icon, null, Modifier.size(20.dp))
-    }
-    Column(Modifier.padding(start = 14.dp)) {
+private fun PermissionRow(icon: ImageVector, title: String, about: String) = Row {
+    Icon(icon, null, Modifier.padding(top = 2.dp).size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.padding(start = 20.dp), Arrangement.spacedBy(2.dp)) {
         Text(title, fontWeight = FontWeight.SemiBold)
         if (about.isNotEmpty()) Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
