@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -57,7 +58,14 @@ class StoreViewModel(app: Application) : AndroidViewModel(app) {
         if (!running.add(path)) return
         if (pages[path] !is Load.Done) pages[path] = Load.Busy
         viewModelScope.launch {
-            val (result, code) = withContext(Dispatchers.IO) { fetch(path) }
+            // With nothing to show yet, try twice more before saying so.
+            val blank = pages[path] !is Load.Done
+            val (result, code) = withContext(Dispatchers.IO) {
+                var got = fetch(path)
+                var tries = 0
+                while (blank && got.first is Load.Failed && got.second != 404 && tries < 2) { delay(1500L * ++tries); got = fetch(path) }
+                got
+            }
             running.remove(path)
             when {
                 result is Load.Done -> {

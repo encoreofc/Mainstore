@@ -71,7 +71,6 @@ object Session {
 }
 
 /** Only the server's random reference is shown; the cause stays in the server log. */
-private fun reference(e: Exception) = (e as? ApiError)?.message?.takeIf { it.isNotBlank() }?.let { "\nError ID: $it" }.orEmpty()
 
 @Composable
 private fun Line(icon: ImageVector?, text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
@@ -96,7 +95,7 @@ fun ProfilePage(open: (String) -> Unit) {
         busy = true
         message = ""
         try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            message = "Something went wrong. Try again." + reference(e)
+            message = "Something went wrong. Try again."
         }
         busy = false
     }
@@ -113,7 +112,7 @@ fun ProfilePage(open: (String) -> Unit) {
     LaunchedEffect(Unit) {
         try { refresh() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             if (Session.access(context) == null) { user = null; apps = emptyList() }
-            else if (user == null) message = "Something went wrong. Try again." + reference(e)
+            else if (user == null) message = "Something went wrong. Try again."
         }
     }
 

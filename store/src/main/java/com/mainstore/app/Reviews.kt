@@ -50,7 +50,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
             error = when ((e as? ApiError)?.code) {
                 "install_first" -> "Download this app from Mainstore while signed in to rate it."
                 "own_app" -> "You can’t rate your own app."
-                else -> "Something went wrong" + (e as? ApiError)?.message?.takeIf { it.isNotBlank() }?.let { ". Error ID: $it" }.orEmpty()
+                else -> "Something went wrong. Try again."
             }
         }
         busy = false
@@ -68,6 +68,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
     }
     LaunchedEffect(key, list == null) { if (list == null) run { fetch(1) } }
 
+    if (app.optInt("rating_count") == 0 && !signedIn) return
     val mine = list?.firstOrNull { it.optBoolean("mine") }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         SectionHead("Ratings and reviews")
@@ -88,7 +89,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
                     }
                 }
             }
-        } else Text("No ratings yet", color = colors.onSurfaceVariant)
+        }
 
         if (!signedIn) Text("Sign in from Account to write a review.", color = colors.onSurfaceVariant)
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,7 +98,7 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
         }
         if (error.isNotEmpty()) Text(error, color = colors.error)
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (total > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Capsule("Newest", filled = sort == "new") { sort = "new" }
             Capsule("Most helpful", filled = sort == "helpful") { sort = "helpful" }
         }

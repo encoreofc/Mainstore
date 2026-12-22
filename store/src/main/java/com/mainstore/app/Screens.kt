@@ -114,8 +114,7 @@ private fun LazyListScope.load(vm: StoreViewModel, path: String, content: LazyLi
         is Load.Failed -> item {
             Column(Modifier.fillMaxWidth().padding(28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 Icon(Glyph.offline, null, Modifier.size(40.dp), tint = muted)
-                Text("Something went wrong", style = MaterialTheme.typography.titleMedium)
-                if (state.id.isNotBlank() && state.id != "offline") Text("Error ID: ${state.id}", color = muted, style = MaterialTheme.typography.bodySmall)
+                Text(if (state.id == "offline") "No connection" else "Can’t load this right now", style = MaterialTheme.typography.titleMedium)
                 Capsule("Retry", filled = true) { vm.load(path, true) }
             }
         }
@@ -141,13 +140,16 @@ private fun AppIcon(url: String, size: Int) = AsyncImage(url.ifEmpty { null }, n
 private fun AppRow(a: JSONObject, open: (String) -> Unit, rank: Int = 0) =
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open(a.s("id")) }.padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(a.s("icon"), 56)
-        if (rank > 0) Text("$rank", Modifier.padding(start = 12.dp), fontWeight = FontWeight.ExtraBold)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        if (rank > 0) Text("$rank", Modifier.width(32.dp), style = MaterialTheme.typography.titleLarge)
+        AppIcon(a.s("icon"), 60)
+        Column(Modifier.weight(1f).padding(start = 14.dp), Arrangement.spacedBy(2.dp)) {
             Text(a.s("name"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(a.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            Text(a.s("summary"), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            if (!a.isNull("rating")) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(a.s("rating"), color = muted, style = MaterialTheme.typography.labelMedium)
+                Icon(Glyph.star, null, Modifier.padding(start = 3.dp).size(12.dp), tint = muted)
+            }
         }
-        Capsule("View") { open(a.s("id")) }
     }
 
 /** Rows sit directly on the page, without a card around them. */
@@ -163,7 +165,10 @@ private fun LazyListScope.shelf(list: List<JSONObject>, open: (String) -> Unit) 
 }
 
 @Composable
-fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) = Page {
+fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) {
+    val top = "/apps?type=app&sort=top"
+    LaunchedEffect(Unit) { vm.load(top) }
+    Page {
     title("Today", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)))
     item { Updates(vm, open) }
     load(vm, "/today") { data ->
@@ -185,7 +190,11 @@ fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) = Page {
         }
         val fresh = data.list("new")
         if (fresh.isNotEmpty()) { heading("New apps"); shelf(fresh, open) }
-        else if (data.list("featured").isEmpty()) note(Glyph.spark, "The store is just opening", "The first apps will appear here.")
+        else if (data.list("featured").isEmpty()) {
+            val popular = (vm.pages[top] as? Load.Done)?.json?.list("apps").orEmpty()
+            if (popular.isNotEmpty()) { heading("Top apps"); item { AppList(popular, open, Modifier.fillMaxWidth(), ranked = true) } }
+        }
+    }
     }
 }
 
@@ -209,9 +218,9 @@ fun ShelfPage(vm: StoreViewModel, type: String, category: String, pick: (String)
                 }
             }
         }
-        heading("Top charts")
         load(vm, path) { data ->
             val list = data.list("apps")
+            if (list.isNotEmpty()) heading("Top charts")
             if (list.isEmpty()) note(Glyph.box, "Nothing here yet", if (category.isEmpty()) "Check back soon." else "Try another category.")
             else item { AppList(list, open, Modifier.fillMaxWidth(), ranked = true) }
         }
@@ -268,11 +277,31 @@ private fun RowScope.Stat(label: String, value: String, star: Boolean = false) =
     }
 }
 
-private fun LazyListScope.block(head: String, body: String) = item {
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+private fun LazyListScope.block(head: String, body: String) = item { Fold(head, body) }
+
+/** Four lines first; the rest on request. */
+@Composable
+private fun Fold(head: String, body: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var cut by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clickable(enabled = cut) { open = !open }, Arrangement.spacedBy(10.dp)) {
         HorizontalDivider(Modifier.padding(bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SectionHead(head)
-        Text(body, color = muted, style = MaterialTheme.typography.bodyMedium)
+        Text(body, color = muted, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 4,
+            overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) cut = it.hasVisualOverflow })
+        if (cut) Text(if (open) "Less" else "More", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Only what the store really does: approval before listing, hash and signature before install. */
+@Composable
+private fun Checked() = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+    .background(MaterialTheme.colorScheme.secondaryContainer).padding(16.dp)) {
+    Icon(Glyph.shield, null, Modifier.size(24.dp))
+    Column(Modifier.padding(start = 14.dp), Arrangement.spacedBy(2.dp)) {
+        Text("Checked by Mainstore", fontWeight = FontWeight.Bold)
+        Text("Reviewed before it was listed. File and signature are verified before it installs.",
+            color = muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -305,7 +334,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
         if (settled) load(vm, path) { a ->
             item {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Stat("Rating", if (a.isNull("rating")) "New" else a.s("rating"), !a.isNull("rating"))
+                    if (!a.isNull("rating")) Stat("Rating", a.s("rating"), true)
                     Stat("Size", Formatter.formatShortFileSize(context, a.optLong("size")))
                     Stat("Version", a.s("version_name"))
                 }
@@ -315,6 +344,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
                     items(a.strings("screenshots")) { Shot(it) }
                 }
             }
+            item { Checked() }
             block("About", a.s("description"))
             if (a.s("whats_new").isNotEmpty()) block("What’s new", a.s("whats_new"))
             item { Permissions(a.strings("permissions")) }
