@@ -1,7 +1,15 @@
 package com.mainstore.app
 
 import android.content.Context
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.credentials.exceptions.GetCredentialException
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -57,8 +65,24 @@ object Session {
     }
 }
 
+/** Short code that tells us where a failure happened, without showing details. */
+private fun errorId(e: Exception): String = when (e) {
+    is GetCredentialException -> {
+        val number = Regex("\\[(\\d+)]").find(e.errorMessage?.toString().orEmpty())?.groupValues?.get(1)
+        "G-" + e.type.substringAfterLast('.') + if (number == null) "" else "-$number"
+    }
+    is java.io.IOException -> "offline"
+    is IllegalStateException -> "S-" + e.message.orEmpty()
+    else -> e.javaClass.simpleName
+}
+
 @Composable
-fun ProfilePage(open: (String) -> Unit, back: () -> Unit) {
+private fun Line(text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
+    Text(text, Modifier.fillMaxWidth().tap(RoundedCornerShape(16.dp), onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        color = color, style = MaterialTheme.typography.titleMedium)
+
+@Composable
+fun ProfilePage(open: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var user by remember { mutableStateOf<JSONObject?>(null) }
@@ -70,7 +94,9 @@ fun ProfilePage(open: (String) -> Unit, back: () -> Unit) {
     fun run(work: suspend () -> Unit) = scope.launch {
         busy = true
         message = ""
-        try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { message = "Something went wrong. Try again." }
+        try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            message = "Something went wrong. Try again.\nError ID: ${errorId(e)}"
+        }
         busy = false
     }
     suspend fun refresh() {
@@ -80,33 +106,52 @@ fun ProfilePage(open: (String) -> Unit, back: () -> Unit) {
     }
     LaunchedEffect(Unit) { run { refresh() } }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
-        TextButton(back) { Text("Done") }
-        Text("Account", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
+        .padding(start = 20.dp, end = 20.dp, top = 84.dp, bottom = 40.dp), Arrangement.spacedBy(18.dp)) {
+        Text("Account", style = MaterialTheme.typography.displaySmall)
         val u = user
         if (u == null) {
-            Text("Sign in to keep your apps together and write reviews. You can browse and download without it.")
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), onClick = {
-                run {
-                    val request = GetCredentialRequest.Builder().addCredentialOption(GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build()).build()
-                    val credential = CredentialManager.create(context).getCredential(context, request).credential
-                    val body = JSONObject().put("id_token", GoogleIdTokenCredential.createFrom(credential.data).idToken)
-                    Session.save(context, withContext(Dispatchers.IO) { Session.call(context, "POST", "/auth/google", body) })
-                    refresh()
+            Column(Modifier.fillMaxWidth().panel(32.dp).padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                Text("Sign in to Mainstore", style = MaterialTheme.typography.titleLarge)
+                Text("Keep your apps together and write reviews. You can browse and download without it.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Box(Modifier.fillMaxWidth().tap(CircleShape, !busy) {
+                    run {
+                        val request = GetCredentialRequest.Builder().addCredentialOption(GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build()).build()
+                        val credential = CredentialManager.create(context).getCredential(context, request).credential
+                        val body = JSONObject().put("id_token", GoogleIdTokenCredential.createFrom(credential.data).idToken)
+                        Session.save(context, withContext(Dispatchers.IO) { Session.call(context, "POST", "/auth/google", body) })
+                        refresh()
+                    }
+                }.background(MaterialTheme.colorScheme.onBackground).height(54.dp), Alignment.Center) {
+                    Text(if (busy) "Please wait…" else "Continue with Google", color = MaterialTheme.colorScheme.background,
+                        style = MaterialTheme.typography.titleMedium)
                 }
-            }) { Text("Continue with Google") }
+                if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+            }
         } else {
-            Text(u.s("name"), style = MaterialTheme.typography.titleLarge)
-            Text(u.s("email"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("My apps", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (apps.isEmpty()) Text("Apps you get while signed in appear here.")
-            apps.forEach { a -> Text(a.s("name"), Modifier.fillMaxWidth().clickable { open(a.s("id")) }.padding(vertical = 10.dp)) }
-            OutlinedButton(enabled = !busy, onClick = {
-                run { withContext(Dispatchers.IO) { runCatching { Session.call(context, "POST", "/auth/logout") } }; Session.clear(context); refresh() }
-            }) { Text("Sign out") }
-            TextButton({ confirm = true }) { Text("Delete account", color = MaterialTheme.colorScheme.error) }
+            Row(Modifier.fillMaxWidth().panel().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(u.s("picture").ifEmpty { null }, null,
+                    Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer))
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text(u.s("name"), style = MaterialTheme.typography.titleLarge)
+                    Text(u.s("email"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text("My apps", style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
+                if (apps.isEmpty()) Text("Apps you get while signed in appear here.", Modifier.padding(20.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                apps.forEach { a -> Line(a.s("name")) { open(a.s("id")) } }
+            }
+            Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
+                Line("Sign out") {
+                    if (!busy) run { withContext(Dispatchers.IO) { runCatching { Session.call(context, "POST", "/auth/logout") } }; Session.clear(context); refresh() }
+                }
+                Line("Delete account", MaterialTheme.colorScheme.error) { confirm = true }
+            }
+            if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         }
-        if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Delete account?") },
         text = { Text("Your reviews and app list are removed. This cannot be undone.") },
