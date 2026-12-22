@@ -12,11 +12,14 @@ import androidx.compose.ui.unit.dp
 /** Mainstore's own icons, drawn as SVG path data on a 24 x 24 grid. */
 object Glyph {
     // Solid: tab bar.
-    val today = glass("today", "M10 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z", "M6 7h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z M7 17.5a1 1 0 0 0 0 2h6a1 1 0 0 0 0-2z")
+    val today = ImageVector.Builder("today", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M5 6h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z"), fill = SolidColor(Color.Black))
+        .addPath(addPathNodes("M8 3.5h10.5a2 2 0 0 1 2 2v10.5"), stroke = SolidColor(Color.Black), strokeLineWidth = 1.6f, strokeLineCap = StrokeCap.Round)
+        .build()
     val games = glass("games", "M10 3h8a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3z", "M7 9h8a5 5 0 0 1 4.9 6l-.6 3a2.5 2.5 0 0 1-4.3 1.2L13.5 17.5h-5L7 19.2A2.5 2.5 0 0 1 2.7 18l-.6-3A5 5 0 0 1 7 9z M6.5 12v1.2H5.3v1.6h1.2V16h1.6v-1.2h1.2v-1.6H8.1V12z M15.5 12.3a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 0 0 0-2.8z")
-    val apps = glass("apps", "M15.5 2h4.0a2.5 2.5 0 0 1 2.5 2.5v4.0a2.5 2.5 0 0 1-2.5 2.5h-4.0a2.5 2.5 0 0 1-2.5-2.5v-4.0a2.5 2.5 0 0 1 2.5-2.5z", "M5 4h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM5 14h4a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM15 14h4a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z")
+    val apps = solid("apps", "M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z")
     // Line: everything else.
-    val search = glass("search", "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z", "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.4 15.4L20 20", 2.3f)
+    val search = line("search", "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.4 15.4L20.5 20.5", 2.6f)
     val person = line("person", "M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8z M4.500 20c.9-3.600 3.900-5.500 7.500-5.500s6.600 1.900 7.500 5.500")
     val back = line("back", "M14.500 5.500L8 12l6.500 6.500", 2.4f)
     val next = line("next", "M9.500 6l6 6-6 6")

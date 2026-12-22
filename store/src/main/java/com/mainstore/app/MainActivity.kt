@@ -27,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -78,7 +80,7 @@ fun Store(vm: StoreViewModel = viewModel()) {
     val tab = chosen ?: start
     val page = stack.lastOrNull()
     val games = (vm.pages["/config"] as? Load.Done)?.json?.optBoolean("has_games") == true
-    val tabs = listOfNotNull(Tab.Today, Tab.Games.takeIf { games }, Tab.Apps)
+    val tabs = listOfNotNull(Tab.Today, Tab.Games.takeIf { games }, Tab.Apps, Tab.Search)
     fun open(id: String) { stack = ArrayList(stack + id) }
     fun pop() { stack = ArrayList(stack.dropLast(1)) }
 
@@ -125,17 +127,14 @@ fun Store(vm: StoreViewModel = viewModel()) {
         // Fades content out under the status bar.
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(background, background.copy(.85f), Color.Transparent)))
             .statusBarsPadding().height(14.dp))
-        if (page == null) {
-            Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp),
-                Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                val height by animateDpAsState(if (compact) 52.dp else 66.dp, spring(.75f, 380f), label = "bar")
-                TabCapsule(tabs, tab, compact, height, source, haze, Modifier.weight(1f)) { chosen = it }
-                GlassCircle(source, haze, "Search", height, Modifier, { chosen = Tab.Search }) {
-                    Icon(Glyph.search, "Search", tint = if (tab == Tab.Search) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        } else {
-            GlassCircle(source, haze, "Back", 46.dp, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(18.dp),
+        val height by animateDpAsState(if (compact) 46.dp else 52.dp, spring(.75f, 380f), label = "bar")
+        TabCapsule(tabs, tab, compact, height, source, haze,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 6.dp).fillMaxWidth()) {
+            chosen = it
+            stack = arrayListOf()
+        }
+        if (page != null) {
+            GlassCircle(source, haze, "Back", 46.dp, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, top = 8.dp),
                 { pop() }) { Icon(Glyph.back, "Back") }
         }
     }
@@ -164,7 +163,7 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
     var drag by remember { mutableStateOf<Float?>(null) }
     val dark = isSystemInDarkTheme()
     val haptic = LocalHapticFeedback.current
-    BoxWithConstraints(modifier.height(height).liquidGlass(source, haze, height / 2).padding(4.dp)) {
+    BoxWithConstraints(modifier.height(height).liquidGlass(source, haze, height / 2).padding(horizontal = 6.dp, vertical = 2.dp)) {
         val width = maxWidth / tabs.size
         val density = LocalDensity.current
         val widthPx = with(density) { width.toPx() }
@@ -179,7 +178,10 @@ private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height:
                 .softShadow(40.dp, Color(0x1F000000), 10.dp, 3.dp).clip(CircleShape)
                 .background(if (dark) Color.White.copy(.14f) else Color.White.copy(.92f)))
         }
-        Row(Modifier.pointerInput(tabs, widthPx) {
+        val line = MaterialTheme.colorScheme.outlineVariant
+        Row(Modifier.drawBehind {
+            for (i in 1 until tabs.size) drawRect(line, Offset(widthPx * i, size.height / 2 - 10.dp.toPx()), Size(1.dp.toPx(), 20.dp.toPx()))
+        }.pointerInput(tabs, widthPx) {
             detectHorizontalDragGestures(
                 onDragStart = { drag = it.x },
                 onDragEnd = {

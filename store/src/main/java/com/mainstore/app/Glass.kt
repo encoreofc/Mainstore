@@ -73,6 +73,20 @@ fun Modifier.panel(radius: Dp = 22.dp): Modifier {
     return softShadow(radius, Color(0x14000000)).clip(shape).background(MaterialTheme.colorScheme.surface)
 }
 
+/** Glass look for things that sit on the page itself, where there is nothing behind to bend. */
+@Composable
+fun Modifier.frost(radius: Dp): Modifier {
+    val dark = isSystemInDarkTheme()
+    val shape = RoundedCornerShape(radius)
+    val fill = Brush.linearGradient(
+        if (dark) listOf(Color(0xFF303034), Color(0xFF222225), Color(0xFF29292C))
+        else listOf(Color(0xFFFFFFFF), Color(0xFFF3F3F7), Color(0xFFFDFDFE)))
+    val rim = Brush.verticalGradient(
+        if (dark) listOf(Color(0x33FFFFFF), Color(0x14FFFFFF))
+        else listOf(Color(0xFFFFFFFF), Color(0xFFDCDCE4)))
+    return softShadow(radius, Color(0x17000000), 14.dp, 5.dp).clip(shape).background(fill).border(1.2.dp, rim, shape)
+}
+
 /** Shrinks a little while held, then springs back. */
 @Composable
 fun Modifier.pressScale(source: InteractionSource, down: Float = .96f, damping: Float = .5f): Modifier {

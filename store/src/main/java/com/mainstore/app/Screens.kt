@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.compositionLocalOf
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -275,9 +277,9 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
 
 @Composable
 private fun RowScope.Stat(label: String, value: String, star: Boolean = false) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(label, color = muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+    Text(label, color = muted, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), fontWeight = FontWeight.SemiBold)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (star) Icon(Glyph.star, null, Modifier.padding(start = 3.dp).size(14.dp))
     }
 }
@@ -300,13 +302,12 @@ private fun Fold(head: String, body: String) {
 
 /** Only what the store really does: approval before listing, hash and signature before install. */
 @Composable
-private fun Checked() = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-    .background(MaterialTheme.colorScheme.secondaryContainer).padding(16.dp)) {
-    Icon(Glyph.shield, null, Modifier.size(24.dp))
+private fun Checked() = Row(Modifier.fillMaxWidth().frost(22.dp).padding(horizontal = 21.dp, vertical = 12.dp)) {
+    Icon(Glyph.shield, null, Modifier.size(22.dp))
     Column(Modifier.padding(start = 14.dp), Arrangement.spacedBy(2.dp)) {
-        Text("Checked by Mainstore", fontWeight = FontWeight.Bold)
+        Text("Checked by Mainstore", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp))
         Text("Reviewed before it was listed. File and signature are verified before it installs.",
-            color = muted, style = MaterialTheme.typography.bodySmall)
+            color = muted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp))
     }
 }
 
@@ -318,34 +319,38 @@ fun AppPage(vm: StoreViewModel, id: String) {
     var settled by remember { mutableStateOf(false) }
     // The heavy part is built after the page has faded in.
     LaunchedEffect(Unit) { delay(280); settled = true }
-    Page(top = 64) {
+    Page(top = 62) {
         val full = (vm.pages[path] as? Load.Done)?.json
         val head = full ?: vm.card(id)
         if (head != null) item {
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
                     InstallIcon(head, id)
-                    Column(Modifier.padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
-                        Text(head.s("name"), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                    Column(Modifier.padding(start = 12.dp), Arrangement.spacedBy(5.dp)) {
+                        Text(head.s("name"), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (full != null) Text(full.optJSONObject("developer")?.s("name").orEmpty(), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp))
                         else Text(" ", Modifier.width(120.dp).placeholder(), style = MaterialTheme.typography.bodyMedium)
-                        if (head.s("summary").isNotEmpty()) Text(head.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                        if (head.s("summary").isNotEmpty()) Text(head.s("summary"), color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 15.5.sp))
                     }
                 }
                 if (full != null) GetButton(full)
-                else Box(Modifier.fillMaxWidth().height(44.dp).placeholder(RoundedCornerShape(22.dp)))
+                else Box(Modifier.fillMaxWidth().height(46.dp).placeholder(RoundedCornerShape(22.dp)))
             }
         }
         if (settled) load(vm, path) { a ->
             item {
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                val line = MaterialTheme.colorScheme.outlineVariant
+                val columns = if (a.isNull("rating")) 2 else 3
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp).drawBehind {
+                    for (i in 1 until columns) drawRect(line, Offset(size.width * i / columns, 0f), Size(1.dp.toPx(), size.height))
+                }) {
                     if (!a.isNull("rating")) Stat("Rating", a.s("rating"), true)
                     Stat("Size", Formatter.formatShortFileSize(context, a.optLong("size")))
                     Stat("Version", a.s("version_name"))
                 }
             }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                     items(a.strings("screenshots")) { Shot(it) }
                 }
             }
@@ -358,12 +363,12 @@ fun AppPage(vm: StoreViewModel, id: String) {
     }
 }
 
-/** Play style: one height for portrait, a lower one for landscape; width follows the picture. */
+/** Two to a screen; each keeps the shape of its picture. */
 @Composable
 private fun Shot(url: String) {
     var ratio by remember(url) { mutableFloatStateOf(9f / 16f) }
-    val height = if (ratio > 1f) 176.dp else 296.dp
-    AsyncImage(url, "Screenshot", Modifier.size(height * ratio, height).clip(RoundedCornerShape(12.dp))
+    val width = (LocalConfiguration.current.screenWidthDp.dp - 43.dp) / 2
+    AsyncImage(url, "Screenshot", Modifier.size(width, width / ratio).clip(RoundedCornerShape(14.dp))
         .background(MaterialTheme.colorScheme.secondaryContainer), contentScale = ContentScale.Crop,
         onSuccess = { val s = it.painter.intrinsicSize; if (s.height > 0f) ratio = (s.width / s.height).coerceIn(1 / 2.3f, 2.3f) })
 }
@@ -385,11 +390,12 @@ private fun InstallIcon(a: JSONObject, id: String, installer: Installer = viewMo
     val behind by animateFloatAsState(if (installed && percent == null) 1f else 0f, tween(500), label = "behind")
     val ink = MaterialTheme.colorScheme.onSurface
     val glass = MaterialTheme.colorScheme.surface.copy(alpha = .72f)
+    val pane = if (MaterialTheme.colorScheme.background.red < .5f) Color(0xFF2E2E32) else Color(0xFFC9C9D1)
     val shape = RoundedCornerShape(19.dp)
-    Box(Modifier.size(80.dp)) {
+    Box(Modifier.padding(top = 9.dp, end = 10.dp).size(80.dp)) {
         Box(Modifier.matchParentSize().graphicsLayer {
-            translationX = 10.dp.toPx() * behind; translationY = -10.dp.toPx() * behind; alpha = .3f * behind
-        }.background(ink, shape))
+            translationX = 11.dp.toPx() * behind; translationY = -9.dp.toPx() * behind; alpha = behind
+        }.background(pane, shape))
         AppIcon(a.s("icon"), 80)
         if (percent != null) Box(Modifier.matchParentSize().clip(shape).drawBehind {
             val y = size.height * done
@@ -436,9 +442,11 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
         }
     } else {
         val fresh = have == null || update
-        Capsule(if (fresh && ready) "Install" else if (update) "Update" else if (have != null) "Open" else "Get", Modifier.fillMaxWidth().heightIn(min = 44.dp),
-            filled = true, enabled = have == null || update || launch != null) {
-            if (have != null && !update) launch?.let { context.startActivity(it) } else start()
+        val label = if (fresh && ready) "Install" else if (update) "Update" else if (have != null) "Open" else "Get"
+        val enabled = have == null || update || launch != null
+        Box(Modifier.fillMaxWidth().height(46.dp).graphicsLayer { alpha = if (enabled) 1f else .4f }.frost(23.dp)
+            .tap(CircleShape, enabled) { if (have != null && !update) launch?.let { context.startActivity(it) } else start() }, Alignment.Center) {
+            Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp))
         }
     }
 }
