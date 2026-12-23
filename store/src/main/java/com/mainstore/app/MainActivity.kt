@@ -156,9 +156,17 @@ private fun tabIcon(tab: Tab) = when (tab) {
     Tab.Search -> Glyph.search
 }
 
-/** Floating capsule; the highlight can be tapped or dragged between tabs. */
+/** The bar is positioned by finger coordinates, so it stays left to right in every language. */
 @Composable
 private fun TabCapsule(tabs: List<Tab>, selected: Tab, compact: Boolean, height: Dp, source: GlassSource, haze: HazeState,
+                       modifier: Modifier, choose: (Tab) -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) { TabCapsuleLtr(tabs, selected, compact, height, source, haze, modifier, choose) }
+
+/** Floating capsule; the highlight can be tapped or dragged between tabs. */
+@Composable
+private fun TabCapsuleLtr(tabs: List<Tab>, selected: Tab, compact: Boolean, height: Dp, source: GlassSource, haze: HazeState,
                        modifier: Modifier, choose: (Tab) -> Unit) {
     val latest by rememberUpdatedState(choose)
     var drag by remember { mutableStateOf<Float?>(null) }

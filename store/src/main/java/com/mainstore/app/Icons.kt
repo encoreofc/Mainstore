@@ -21,8 +21,8 @@ object Glyph {
     // Line: everything else.
     val search = line("search", "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.4 15.4L20.5 20.5", 2.6f)
     val person = line("person", "M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8z M4.500 20c.9-3.600 3.900-5.500 7.500-5.500s6.600 1.900 7.500 5.500")
-    val back = line("back", "M14.500 5.500L8 12l6.500 6.500", 2.4f)
-    val next = line("next", "M9.500 6l6 6-6 6")
+    val back = line("back", "M14.500 5.500L8 12l6.500 6.500", 2.4f, mirror = true)
+    val next = line("next", "M9.500 6l6 6-6 6", mirror = true)
     val shield = line("shield", "M12 3l7.500 2.800v5.700c0 4.600-3.100 8-7.500 9.500-4.400-1.500-7.500-4.900-7.500-9.500V5.800z M8.700 11.800l2.300 2.300 4.300-4.400", 1.7f)
     val offline = line("offline", "M7.500 18.500H17a4 4 0 0 0 1-7.900A6 6 0 0 0 9.500 6.200 M6.700 9.300A4.700 4.700 0 0 0 7.500 18.500 M4 4l16 16")
     val box = line("box", "M12 3l8 4.400v9.200L12 21l-8-4.400V7.400z M4.300 7.600L12 12l7.700-4.400 M12 12v8.600 M8 5.200l8 4.500", 1.7f)
@@ -59,7 +59,8 @@ object Glyph {
     private fun solid(name: String, data: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .addPath(addPathNodes(data), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black)).build()
 
-    private fun line(name: String, data: String, width: Float = 2f) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+    private fun line(name: String, data: String, width: Float = 2f, mirror: Boolean = false) =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirror)
         .addPath(addPathNodes(data), stroke = SolidColor(Color.Black), strokeLineWidth = width,
             strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
 }
