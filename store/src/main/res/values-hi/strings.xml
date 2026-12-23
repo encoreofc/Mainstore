@@ -124,6 +124,6 @@
     <string name="welcome_to_mainstore">Mainstore में आपका स्वागत है</string>
     <string name="please_review_the_terms_that_govern_the_store_and_how_your_information_is_handled">स्टोर की शर्तें और आपकी जानकारी का उपयोग देखें।</string>
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">मैं Terms of Service से सहमत हूँ और Privacy Policy पढ़ ली है।</string>
-    <string name="continue">जारी रखें</string>
+    <string name="btn_continue">जारी रखें</string>
     <string name="lang">hi</string>
 </resources>

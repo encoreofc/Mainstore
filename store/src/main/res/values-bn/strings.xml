@@ -124,6 +124,6 @@
     <string name="welcome_to_mainstore">Mainstore-এ স্বাগতম</string>
     <string name="please_review_the_terms_that_govern_the_store_and_how_your_information_is_handled">স্টোরের শর্ত ও আপনার তথ্য কীভাবে ব্যবহার হয় তা দেখে নিন।</string>
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">আমি Terms of Service-এ সম্মত এবং Privacy Policy পড়েছি।</string>
-    <string name="continue">চালিয়ে যান</string>
+    <string name="btn_continue">চালিয়ে যান</string>
     <string name="lang">bn</string>
 </resources>

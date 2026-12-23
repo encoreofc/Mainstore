@@ -124,6 +124,6 @@
     <string name="welcome_to_mainstore">Welcome to Mainstore</string>
     <string name="please_review_the_terms_that_govern_the_store_and_how_your_information_is_handled">Please review the terms that govern the store and how your information is handled.</string>
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">I agree to the Terms of Service and have read the Privacy Policy.</string>
-    <string name="continue">Continue</string>
+    <string name="btn_continue">Continue</string>
     <string name="lang">en</string>
 </resources>

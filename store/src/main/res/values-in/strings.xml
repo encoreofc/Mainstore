@@ -124,6 +124,6 @@
     <string name="welcome_to_mainstore">Selamat datang di Mainstore</string>
     <string name="please_review_the_terms_that_govern_the_store_and_how_your_information_is_handled">Tinjau ketentuan toko dan cara informasi Anda ditangani.</string>
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">Saya menyetujui Terms of Service dan telah membaca Privacy Policy.</string>
-    <string name="continue">Lanjutkan</string>
+    <string name="btn_continue">Lanjutkan</string>
     <string name="lang">id</string>
 </resources>

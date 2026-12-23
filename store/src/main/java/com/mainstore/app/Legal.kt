@@ -130,7 +130,7 @@ fun Consent(content: @Composable () -> Unit) {
                 prefs.edit().putInt("agreed", LEGAL_VERSION).apply()
                 agreed = true
             }.background(if (checked) colors.primary else colors.secondaryContainer).height(50.dp), Alignment.Center) {
-                Text(tr("continue"), color = if (checked) colors.onPrimary else colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                Text(tr("btn_continue"), color = if (checked) colors.onPrimary else colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
             }
         }
     }

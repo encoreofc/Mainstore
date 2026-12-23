@@ -124,6 +124,6 @@
     <string name="welcome_to_mainstore">مرحبًا بك في Mainstore</string>
     <string name="please_review_the_terms_that_govern_the_store_and_how_your_information_is_handled">راجع شروط المتجر وكيفية التعامل مع معلوماتك.</string>
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">أوافق على Terms of Service وقد قرأت Privacy Policy.</string>
-    <string name="continue">متابعة</string>
+    <string name="btn_continue">متابعة</string>
     <string name="lang">ar</string>
 </resources>
