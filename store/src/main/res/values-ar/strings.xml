@@ -126,4 +126,6 @@
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">أوافق على Terms of Service وقد قرأت Privacy Policy.</string>
     <string name="btn_continue">متابعة</string>
     <string name="lang">ar</string>
+    <string name="language">اللغة</string>
+    <string name="phone_language">لغة الهاتف</string>
 </resources>

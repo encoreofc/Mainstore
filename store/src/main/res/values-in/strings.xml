@@ -126,4 +126,6 @@
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">Saya menyetujui Terms of Service dan telah membaca Privacy Policy.</string>
     <string name="btn_continue">Lanjutkan</string>
     <string name="lang">id</string>
+    <string name="language">Bahasa</string>
+    <string name="phone_language">Bahasa ponsel</string>
 </resources>

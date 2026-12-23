@@ -173,6 +173,7 @@ fun ProfilePage(open: (String) -> Unit) {
                 }
             }
         }
+        LanguagePicker()
         LegalLinks()
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(tr("delete_account_q")) },

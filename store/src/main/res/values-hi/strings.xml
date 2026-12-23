@@ -126,4 +126,6 @@
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">मैं Terms of Service से सहमत हूँ और Privacy Policy पढ़ ली है।</string>
     <string name="btn_continue">जारी रखें</string>
     <string name="lang">hi</string>
+    <string name="language">भाषा</string>
+    <string name="phone_language">फ़ोन की भाषा</string>
 </resources>

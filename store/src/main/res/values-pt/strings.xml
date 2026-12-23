@@ -126,4 +126,6 @@
     <string name="i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy">Aceito os Terms of Service e li a Privacy Policy.</string>
     <string name="btn_continue">Continuar</string>
     <string name="lang">pt</string>
+    <string name="language">Idioma</string>
+    <string name="phone_language">Idioma do celular</string>
 </resources>
