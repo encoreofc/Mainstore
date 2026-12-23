@@ -335,7 +335,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
                     }
                 }
                 if (full != null) GetButton(full)
-                else Box(Modifier.fillMaxWidth().height(46.dp).placeholder(RoundedCornerShape(22.dp)))
+                else Box(Modifier.fillMaxWidth().height(48.dp).placeholder(RoundedCornerShape(24.dp)))
             }
         }
         if (settled) load(vm, path) { a ->
@@ -449,9 +449,13 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
         val fresh = have == null || update
         val label = if (fresh && ready) tr("install") else if (update) tr("update") else if (have != null) tr("open") else tr("get")
         val enabled = have == null || update || launch != null
-        Box(Modifier.fillMaxWidth().height(46.dp).graphicsLayer { alpha = if (enabled) 1f else .4f }.frost(23.dp, sheen = true)
-            .tap(CircleShape, enabled) { if (have != null && !update) launch?.let { context.startActivity(it) } else start() }, Alignment.Center) {
-            Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.25.sp))
+        // Flat and solid: black on light, pure white on dark. No glass, shadow or bounce.
+        val colors = MaterialTheme.colorScheme
+        Box(Modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
+            .background(if (enabled) colors.primary else colors.secondaryContainer)
+            .clickable(enabled = enabled) { if (have != null && !update) launch?.let { context.startActivity(it) } else start() }, Alignment.Center) {
+            Text(label, color = if (enabled) colors.onPrimary else colors.onSurfaceVariant, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp))
         }
     }
 }
