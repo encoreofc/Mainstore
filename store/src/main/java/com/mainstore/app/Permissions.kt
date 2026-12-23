@@ -14,21 +14,21 @@ import androidx.compose.ui.unit.sp
 
 private class Kind(val keys: List<String>, val icon: ImageVector, val title: String, val about: String)
 
-private val kinds = listOf(
-    Kind(listOf("CAMERA"), Glyph.camera, "Camera", "Take photos and record video"),
-    Kind(listOf("RECORD_AUDIO"), Glyph.mic, "Microphone", "Record audio"),
-    Kind(listOf("LOCATION"), Glyph.pin, "Location", "Use your location"),
-    Kind(listOf("CONTACTS", "GET_ACCOUNTS"), Glyph.person, "Contacts and accounts", "Access contacts or accounts"),
-    Kind(listOf("SMS", "MMS"), Glyph.message, "Messages", "Read or send messages"),
-    Kind(listOf("CALL", "PHONE"), Glyph.phone, "Phone", "Calls and phone details"),
-    Kind(listOf("STORAGE", "MEDIA"), Glyph.folder, "Photos and files", "Access files on your device"),
-    Kind(listOf("CALENDAR"), Glyph.calendar, "Calendar", "Read or change events"),
-    Kind(listOf("NOTIFICATION"), Glyph.bell, "Notifications", "Show or manage notifications"),
-    Kind(listOf("BLUETOOTH", "NEARBY", "NFC"), Glyph.bluetooth, "Nearby devices", "Connect to devices around you"),
-    Kind(listOf("SENSORS", "ACTIVITY_RECOGNITION"), Glyph.pulse, "Activity and sensors", "Body sensors and movement"),
-    Kind(listOf("INSTALL_PACKAGES"), Glyph.download, "Install apps", "Ask to install other apps"),
-    Kind(listOf("ALERT_WINDOW", "ACCESSIBILITY"), Glyph.layers, "Screen control", "Draw over or act on other apps"),
-    Kind(listOf("INTERNET", "NETWORK", "WIFI"), Glyph.globe, "Network", "Use the internet"),
+private val kinds get() = listOf(
+    Kind(listOf("CAMERA"), Glyph.camera, tr("camera"), tr("take_photos_and_record_video")),
+    Kind(listOf("RECORD_AUDIO"), Glyph.mic, tr("microphone"), tr("record_audio")),
+    Kind(listOf("LOCATION"), Glyph.pin, tr("location"), tr("use_your_location")),
+    Kind(listOf("CONTACTS", "GET_ACCOUNTS"), Glyph.person, tr("contacts_and_accounts"), tr("access_contacts_or_accounts")),
+    Kind(listOf("SMS", "MMS"), Glyph.message, tr("messages"), tr("read_or_send_messages")),
+    Kind(listOf("CALL", "PHONE"), Glyph.phone, tr("phone"), tr("calls_and_phone_details")),
+    Kind(listOf("STORAGE", "MEDIA"), Glyph.folder, tr("photos_and_files"), tr("access_files_on_your_device")),
+    Kind(listOf("CALENDAR"), Glyph.calendar, tr("calendar"), tr("read_or_change_events")),
+    Kind(listOf("NOTIFICATION"), Glyph.bell, tr("notifications"), tr("show_or_manage_notifications")),
+    Kind(listOf("BLUETOOTH", "NEARBY", "NFC"), Glyph.bluetooth, tr("nearby_devices"), tr("connect_to_devices_around_you")),
+    Kind(listOf("SENSORS", "ACTIVITY_RECOGNITION"), Glyph.pulse, tr("activity_and_sensors"), tr("body_sensors_and_movement")),
+    Kind(listOf("INSTALL_PACKAGES"), Glyph.download, tr("install_apps"), tr("ask_to_install_other_apps")),
+    Kind(listOf("ALERT_WINDOW", "ACCESSIBILITY"), Glyph.layers, tr("screen_control"), tr("draw_over_or_act_on_other_apps")),
+    Kind(listOf("INTERNET", "NETWORK", "WIFI"), Glyph.globe, tr("network"), tr("use_the_internet")),
 )
 
 @Composable
@@ -36,7 +36,7 @@ fun SectionHead(text: String) = Text(text, Modifier.padding(top = 8.dp, bottom =
     style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold))
 
 private val exact = mapOf(
-    "CAMERA" to "Take pictures and videos", "RECORD_AUDIO" to "Record audio",
+    "CAMERA" to "Take pictures and videos", "RECORD_AUDIO" to tr("record_audio"),
     "ACCESS_FINE_LOCATION" to "Precise location", "ACCESS_COARSE_LOCATION" to "Approximate location",
     "ACCESS_BACKGROUND_LOCATION" to "Location while in the background",
     "READ_CONTACTS" to "Read your contacts", "WRITE_CONTACTS" to "Change your contacts",
@@ -54,13 +54,13 @@ fun Permissions(all: List<String>) {
     val rest = names.filter { n -> kinds.none { k -> k.keys.any { it in n } } }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         HorizontalDivider(Modifier.padding(bottom = 2.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        SectionHead("Permissions")
-        if (used.isEmpty() && rest.isEmpty()) PermissionRow(Glyph.shield, "No special permissions", "")
+        SectionHead(tr("permissions"))
+        if (used.isEmpty() && rest.isEmpty()) PermissionRow(Glyph.shield, tr("no_special_permissions"), "")
         used.forEach { k ->
             val lines = names.filter { n -> k.keys.any { it in n } }.mapNotNull { exact[it] }.distinct()
-            PermissionRow(k.icon, k.title, if (lines.isEmpty()) k.about else lines.joinToString("\n"))
+            PermissionRow(k.icon, k.title, if (lines.isEmpty() || tr("lang") != "en") k.about else lines.joinToString("\n"))
         }
-        if (rest.isNotEmpty()) PermissionRow(Glyph.key, "Other access", rest.joinToString { it.replace('_', ' ').lowercase() })
+        if (rest.isNotEmpty()) PermissionRow(Glyph.key, tr("other_access"), rest.joinToString { it.replace('_', ' ').lowercase() })
     }
 }
 

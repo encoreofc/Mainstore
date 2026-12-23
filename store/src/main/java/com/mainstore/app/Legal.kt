@@ -65,7 +65,7 @@ private fun Reader(doc: Doc, close: () -> Unit) = Dialog(close, DialogProperties
     Surface(Modifier.fillMaxSize(), color = colors.background) {
         Column {
             Row(Modifier.height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(close) { Icon(Glyph.back, "Back") }
+                IconButton(close) { Icon(Glyph.back, tr("back")) }
                 Text(doc.title, style = MaterialTheme.typography.titleMedium)
             }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(20.dp)) {
@@ -114,8 +114,8 @@ fun Consent(content: @Composable () -> Unit) {
             Arrangement.spacedBy(14.dp)) {
             Spacer(Modifier.height(24.dp))
             AsyncImage(icon, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
-            Text("Welcome to Mainstore", style = MaterialTheme.typography.displaySmall, color = colors.onBackground)
-            Text("Please review the terms that govern the store and how your information is handled.", color = colors.onSurfaceVariant)
+            Text(tr("welcome_to_mainstore"), style = MaterialTheme.typography.displaySmall, color = colors.onBackground)
+            Text(tr("please_review_the_terms_that_govern_the_store_and_how_your_information_is_handled"), color = colors.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             LegalLinks()
         }
@@ -123,14 +123,14 @@ fun Consent(content: @Composable () -> Unit) {
             Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) { checked = it },
                 verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked, null)
-                Text("I agree to the Terms of Service and have read the Privacy Policy.",
+                Text(tr("i_agree_to_the_terms_of_service_and_have_read_the_privacy_policy"),
                     Modifier.padding(start = 12.dp), color = colors.onSurface, style = MaterialTheme.typography.bodyMedium)
             }
             Box(Modifier.fillMaxWidth().tap(RoundedCornerShape(14.dp), checked) {
                 prefs.edit().putInt("agreed", LEGAL_VERSION).apply()
                 agreed = true
             }.background(if (checked) colors.primary else colors.secondaryContainer).height(50.dp), Alignment.Center) {
-                Text("Continue", color = if (checked) colors.onPrimary else colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                Text(tr("continue"), color = if (checked) colors.onPrimary else colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
             }
         }
     }

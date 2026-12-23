@@ -1,1 +1,1 @@
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@font/inter_*,@drawable/ic_stat" />
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@font/inter_*,@drawable/ic_stat,@string/*" />

@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>
-    <application android:allowBackup="false" android:label="Mainstore" android:icon="@mipmap/ic_launcher" android:theme="@style/App">
+    <application android:name="com.mainstore.app.App" android:localeConfig="@xml/locales_config" android:allowBackup="false" android:label="Mainstore" android:icon="@mipmap/ic_launcher" android:theme="@style/App">
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>

@@ -95,7 +95,7 @@ fun ProfilePage(open: (String) -> Unit) {
         busy = true
         message = ""
         try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            message = "Something went wrong. Try again."
+            message = tr("something_went_wrong_try_again")
         }
         busy = false
     }
@@ -112,20 +112,20 @@ fun ProfilePage(open: (String) -> Unit) {
     LaunchedEffect(Unit) {
         try { refresh() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             if (Session.access(context) == null) { user = null; apps = emptyList() }
-            else if (user == null) message = "Something went wrong. Try again."
+            else if (user == null) message = tr("something_went_wrong_try_again")
         }
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 40.dp), Arrangement.spacedBy(18.dp)) {
-        Text("Account", style = MaterialTheme.typography.displaySmall)
+        Text(tr("account"), style = MaterialTheme.typography.displaySmall)
         val u = user
         if (u == null && Session.access(context) != null && message.isEmpty()) {
             SkeletonRows(2)
         } else if (u == null) {
             Column(Modifier.fillMaxWidth().panel().padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-                Text("Sign in to Mainstore", style = MaterialTheme.typography.titleLarge)
-                Text("Keep your apps together and write reviews. You can browse and download without it.",
+                Text(tr("sign_in_to_mainstore"), style = MaterialTheme.typography.titleLarge)
+                Text(tr("keep_your_apps_together_and_write_reviews_you_can_browse_and_download_without_it"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Box(Modifier.fillMaxWidth().tap(CircleShape, !busy) {
                     run {
@@ -136,7 +136,7 @@ fun ProfilePage(open: (String) -> Unit) {
                         refresh()
                     }
                 }.background(MaterialTheme.colorScheme.onBackground).height(54.dp), Alignment.Center) {
-                    Text(if (busy) "Please wait…" else "Continue with Google", color = MaterialTheme.colorScheme.background,
+                    Text(if (busy) tr("please_wait") else tr("continue_with_google"), color = MaterialTheme.colorScheme.background,
                         style = MaterialTheme.typography.titleMedium)
                 }
                 if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
@@ -150,23 +150,23 @@ fun ProfilePage(open: (String) -> Unit) {
                     Text(u.s("email"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Text("My apps", style = MaterialTheme.typography.titleLarge)
+            Text(tr("my_apps"), style = MaterialTheme.typography.titleLarge)
             Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
-                if (apps.isEmpty()) Text("Apps you get while signed in appear here.", Modifier.padding(20.dp),
+                if (apps.isEmpty()) Text(tr("apps_you_get_while_signed_in_appear_here"), Modifier.padding(20.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 apps.forEach { a -> Line(null, a.s("name")) { open(a.s("id")) } }
             }
             Column(Modifier.fillMaxWidth().panel().padding(vertical = 4.dp)) {
-                Line(Glyph.signOut, "Sign out") {
+                Line(Glyph.signOut, tr("sign_out")) {
                     if (!busy) run { withContext(Dispatchers.IO) { runCatching { Session.call(context, "POST", "/auth/logout") } }; Session.clear(context); refresh() }
                 }
-                Line(Glyph.trash, "Delete account", MaterialTheme.colorScheme.error) { confirm = true }
+                Line(Glyph.trash, tr("delete_account"), MaterialTheme.colorScheme.error) { confirm = true }
             }
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         }
-        Text("Appearance", style = MaterialTheme.typography.titleLarge)
+        Text(tr("appearance"), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth().panel().padding(12.dp), Arrangement.spacedBy(8.dp)) {
-            listOf("System", "Light", "Dark").forEachIndexed { i, name ->
+            listOf(tr("system"), tr("light"), tr("dark")).forEachIndexed { i, name ->
                 Capsule(name, Modifier.weight(1f), filled = Appearance.mode == i) {
                     Appearance.mode = i
                     context.getSharedPreferences("ui", 0).edit().putInt("theme", i).apply()
@@ -175,8 +175,8 @@ fun ProfilePage(open: (String) -> Unit) {
         }
         LegalLinks()
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Delete account?") },
-        text = { Text("Your reviews and download history are removed. Apps you publish are taken out of the store. This cannot be undone.") },
-        confirmButton = { TextButton({ confirm = false; run { withContext(Dispatchers.IO) { Session.call(context, "DELETE", "/me") }; Session.clear(context); refresh() } }) { Text("Delete") } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } })
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(tr("delete_account_q")) },
+        text = { Text(tr("your_reviews_and_download_history_are_removed_apps_you_publish_are_taken_out_of_the_store_this_cannot_be_undone")) },
+        confirmButton = { TextButton({ confirm = false; run { withContext(Dispatchers.IO) { Session.call(context, "DELETE", "/me") }; Session.clear(context); refresh() } }) { Text(tr("delete")) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(tr("cancel")) } })
 }

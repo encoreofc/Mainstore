@@ -74,8 +74,8 @@ object Notices {
     private fun builder(c: Context, channel: String): NotificationCompat.Builder {
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = c.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(PROGRESS, "Downloads", NotificationManager.IMPORTANCE_LOW))
-            manager.createNotificationChannel(NotificationChannel(RESULT, "Installs", NotificationManager.IMPORTANCE_HIGH))
+            manager.createNotificationChannel(NotificationChannel(PROGRESS, tr("downloads"), NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(RESULT, tr("installs"), NotificationManager.IMPORTANCE_HIGH))
         }
         // Looked up by name, because the developer app shares this code.
         return NotificationCompat.Builder(c, channel).setSmallIcon(c.resources.getIdentifier("ic_stat", "drawable", c.packageName))
@@ -86,12 +86,12 @@ object Notices {
 
     fun progress(c: Context, target: DownloadTarget, percent: Int, pause: PendingIntent): Notification = builder(c, PROGRESS)
         .setContentTitle(target.name)
-        .setContentText("Downloading $percent%")
+        .setContentText(tr("downloading", percent))
         .setProgress(100, percent, false)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setContentIntent(openStore(c))
-        .addAction(0, "Pause", pause)
+        .addAction(0, tr("pause"), pause)
         .build()
 
     private fun show(c: Context, app: String, note: Notification) {
@@ -101,7 +101,7 @@ object Notices {
 
     fun ready(c: Context, app: String, name: String, confirm: Intent) = show(c, app, builder(c, RESULT)
         .setContentTitle(name)
-        .setContentText("Tap to install")
+        .setContentText(tr("tap_to_install"))
         .setAutoCancel(true)
         .setContentIntent(PendingIntent.getActivity(c, resultId(app), confirm,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -153,9 +153,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         } catch (e: CancellationException) {
             throw e
         } catch (e: Refused) {
-            giveUp(e.message ?: "Something went wrong")
+            giveUp(e.message ?: tr("something_went_wrong"))
         } catch (e: Exception) {
-            if (runAttemptCount < MAX_TRIES) Result.retry() else giveUp("Something went wrong")
+            if (runAttemptCount < MAX_TRIES) Result.retry() else giveUp(tr("something_went_wrong"))
         }
     }
 

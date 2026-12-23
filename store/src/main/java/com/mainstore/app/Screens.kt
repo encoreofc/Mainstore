@@ -67,8 +67,8 @@ private fun AccountButton() {
     val context = LocalContext.current
     val picture = Session.cached(context, "me")?.s("picture").orEmpty()
     Box(Modifier.size(40.dp).tap(CircleShape, onClick = open).background(MaterialTheme.colorScheme.surface), Alignment.Center) {
-        if (picture.isEmpty()) Icon(Glyph.person, "Account", Modifier.size(22.dp))
-        else AsyncImage(picture, "Account", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (picture.isEmpty()) Icon(Glyph.person, tr("account"), Modifier.size(22.dp))
+        else AsyncImage(picture, tr("account"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
@@ -122,8 +122,8 @@ private fun LazyListScope.load(vm: StoreViewModel, path: String, content: LazyLi
         is Load.Failed -> item {
             Column(Modifier.fillMaxWidth().padding(28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 Icon(Glyph.offline, null, Modifier.size(40.dp), tint = muted)
-                Text(if (state.id == "offline") "No connection" else "Can’t load this right now", style = MaterialTheme.typography.titleMedium)
-                Capsule("Retry", filled = true) { vm.load(path, true) }
+                Text(if (state.id == "offline") tr("no_connection") else tr("can_t_load_this_right_now"), style = MaterialTheme.typography.titleMedium)
+                Capsule(tr("retry"), filled = true) { vm.load(path, true) }
             }
         }
         else -> item { SkeletonRows() }
@@ -177,7 +177,7 @@ fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) {
     val top = "/apps?type=app&sort=top"
     LaunchedEffect(Unit) { vm.load(top) }
     Page {
-    title("Today", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)))
+    title(tr("today"), LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag(tr("lang")))))
     item { Updates(vm, open) }
     load(vm, "/today") { data ->
         items(data.list("featured")) { f ->
@@ -197,10 +197,10 @@ fun TodayPage(vm: StoreViewModel, open: (String) -> Unit) {
             }
         }
         val fresh = data.list("new")
-        if (fresh.isNotEmpty()) { heading("New apps"); shelf(fresh, open) }
+        if (fresh.isNotEmpty()) { heading(tr("new_apps")); shelf(fresh, open) }
         else if (data.list("featured").isEmpty()) {
             val popular = (vm.pages[top] as? Load.Done)?.json?.list("apps").orEmpty()
-            if (popular.isNotEmpty()) { heading("Top apps"); item { AppList(popular, open, Modifier.fillMaxWidth(), ranked = true) } }
+            if (popular.isNotEmpty()) { heading(tr("top_apps")); item { AppList(popular, open, Modifier.fillMaxWidth(), ranked = true) } }
         }
     }
     }
@@ -211,11 +211,11 @@ fun ShelfPage(vm: StoreViewModel, type: String, category: String, pick: (String)
     val path = "/apps?type=$type&sort=top" + if (category.isEmpty()) "" else "&category=$category"
     LaunchedEffect(path) { vm.load(path); vm.load("/categories") }
     Page {
-        title(if (type == "game") "Games" else "Apps")
+        title(if (type == "game") tr("games") else tr("apps"))
         val all = (vm.pages["/categories"] as? Load.Done)?.json?.list("categories").orEmpty().filter { it.s("type") == type }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-                items(listOf("" to "All") + all.map { it.s("id") to it.s("name") }) { (id, name) ->
+                items(listOf("" to tr("all")) + all.map { it.s("id") to it.s("name") }) { (id, name) ->
                     val on = category == id
                     Box(Modifier.tap(CircleShape) { pick(id) }
                         .background(if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.secondaryContainer)
@@ -228,8 +228,8 @@ fun ShelfPage(vm: StoreViewModel, type: String, category: String, pick: (String)
         }
         load(vm, path) { data ->
             val list = data.list("apps")
-            if (list.isNotEmpty()) heading("Top charts")
-            if (list.isEmpty()) note(Glyph.box, "Nothing here yet", if (category.isEmpty()) "Check back soon." else "Try another category.")
+            if (list.isNotEmpty()) heading(tr("top_charts"))
+            if (list.isEmpty()) note(Glyph.box, tr("nothing_here_yet"), if (category.isEmpty()) tr("check_back_soon") else tr("try_another_category"))
             else item { AppList(list, open, Modifier.fillMaxWidth(), ranked = true) }
         }
     }
@@ -246,12 +246,12 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
     LaunchedEffect(state) { if (state is Load.Done) last = state.json.list("apps") }
     val found = (state as? Load.Done)?.json?.list("apps") ?: last.takeIf { state !is Load.Failed }
     Page {
-        title("Search")
+        title(tr("search"))
         item {
             Row(Modifier.fillMaxWidth().panel().padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Glyph.search, null, tint = muted)
                 Box(Modifier.weight(1f).padding(start = 12.dp)) {
-                    if (query.isEmpty()) Text("Apps and games", color = muted)
+                    if (query.isEmpty()) Text(tr("apps_and_games"), color = muted)
                     BasicTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
@@ -260,11 +260,11 @@ fun SearchPage(vm: StoreViewModel, browse: (String) -> Unit, open: (String) -> U
         }
         if (query.isNotBlank()) {
             if (found == null) load(vm, path) {}
-            else if (found.isEmpty()) note(Glyph.search, "No results", "Check the spelling or try a shorter word.")
+            else if (found.isEmpty()) note(Glyph.search, tr("no_results"), tr("check_the_spelling_or_try_a_shorter_word"))
             else item { AppList(found, open, Modifier.fillMaxWidth()) }
         } else {
             val categories = (vm.pages["/categories"] as? Load.Done)?.json?.list("categories").orEmpty().filter { it.s("type") == "app" }
-            if (categories.isNotEmpty()) heading("Browse")
+            if (categories.isNotEmpty()) heading(tr("browse"))
             items(categories) { c ->
                 Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(8.dp)) { browse(c.s("id")) }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -297,7 +297,7 @@ private fun Fold(head: String, body: String) {
         SectionHead(head)
         Text(body, color = muted, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 4,
             overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) cut = it.hasVisualOverflow })
-        if (cut) Text(if (open) "Less" else "More", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+        if (cut) Text(if (open) tr("less") else tr("more"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -306,8 +306,8 @@ private fun Fold(head: String, body: String) {
 private fun Checked() = Row(Modifier.fillMaxWidth().frost(22.dp).padding(horizontal = 21.dp, vertical = 12.dp)) {
     Icon(Glyph.shield, null, Modifier.size(26.dp))
     Column(Modifier.padding(start = 10.dp), Arrangement.spacedBy(2.dp)) {
-        Text("Checked by Mainstore", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp))
-        Text("Reviewed before it was listed. File and signature are verified before it installs.",
+        Text(tr("checked_by_mainstore"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp))
+        Text(tr("reviewed_before_it_was_listed_file_and_signature_are_verified_before_it_installs"),
             color = muted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.25.sp, lineHeight = 15.sp))
     }
 }
@@ -349,9 +349,9 @@ fun AppPage(vm: StoreViewModel, id: String) {
                 }.padding(top = 2.dp, bottom = 6.dp).drawBehind {
                     for (i in 1 until columns) drawRect(line, Offset(size.width * i / columns, 0f), Size(1.dp.toPx(), size.height))
                 }) {
-                    if (!a.isNull("rating")) Stat("Rating", a.s("rating"), true)
-                    Stat("Size", Formatter.formatShortFileSize(context, a.optLong("size")))
-                    Stat("Version", a.s("version_name"))
+                    if (!a.isNull("rating")) Stat(tr("rating"), a.s("rating"), true)
+                    Stat(tr("size"), Formatter.formatShortFileSize(context, a.optLong("size")))
+                    Stat(tr("version"), a.s("version_name"))
                 }
             }
             item {
@@ -360,8 +360,8 @@ fun AppPage(vm: StoreViewModel, id: String) {
                 }
             }
             item { Checked() }
-            block("About", a.s("description"))
-            if (a.s("whats_new").isNotEmpty()) block("What’s new", a.s("whats_new"))
+            block(tr("about"), a.s("description"))
+            if (a.s("whats_new").isNotEmpty()) block(tr("what_s_new"), a.s("whats_new"))
             item { Permissions(a.strings("permissions")) }
             item { Reviews(vm, a) }
         }
@@ -373,7 +373,7 @@ fun AppPage(vm: StoreViewModel, id: String) {
 private fun Shot(url: String) {
     var ratio by remember(url) { mutableFloatStateOf(9f / 16f) }
     val width = (LocalConfiguration.current.screenWidthDp.dp - 43.dp) / 2
-    AsyncImage(url, "Screenshot", Modifier.size(width, width / ratio).clip(RoundedCornerShape(14.dp))
+    AsyncImage(url, tr("screenshot"), Modifier.size(width, width / ratio).clip(RoundedCornerShape(14.dp))
         .background(MaterialTheme.colorScheme.secondaryContainer), contentScale = ContentScale.Crop,
         onSuccess = { val s = it.painter.intrinsicSize; if (s.height > 0f) ratio = (s.width / s.height).coerceIn(1 / 2.3f, 2.3f) })
 }
@@ -436,18 +436,18 @@ private fun GetButton(a: JSONObject, installer: Installer = viewModel()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
                 Text(when {
-                    installer.waiting[id] == true -> "Waiting… $percent%"
-                    percent >= 100 -> "Preparing to install"
-                    else -> "Downloading $percent%"
+                    installer.waiting[id] == true -> tr("waiting", percent)
+                    percent >= 100 -> tr("preparing_to_install")
+                    else -> tr("downloading", percent)
                 }, style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth(),
                     trackColor = MaterialTheme.colorScheme.secondaryContainer)
             }
-            Capsule("Pause") { installer.pause(id) }
+            Capsule(tr("pause")) { installer.pause(id) }
         }
     } else {
         val fresh = have == null || update
-        val label = if (fresh && ready) "Install" else if (update) "Update" else if (have != null) "Open" else "Get"
+        val label = if (fresh && ready) tr("install") else if (update) tr("update") else if (have != null) tr("open") else tr("get")
         val enabled = have == null || update || launch != null
         Box(Modifier.fillMaxWidth().height(46.dp).graphicsLayer { alpha = if (enabled) 1f else .4f }.frost(23.dp, sheen = true)
             .tap(CircleShape, enabled) { if (have != null && !update) launch?.let { context.startActivity(it) } else start() }, Alignment.Center) {

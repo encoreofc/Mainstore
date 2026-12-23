@@ -74,7 +74,7 @@ internal suspend fun download(context: Context, target: DownloadTarget, onPercen
     if (file.length() > size) file.delete()
     if (file.length() < size) {
         // Room for the rest of the file and for the copy the installer makes.
-        if (Downloads.folder(context).usableSpace < size - file.length() + size) throw Refused("Not enough storage space")
+        if (Downloads.folder(context).usableSpace < size - file.length() + size) throw Refused(tr("not_enough_storage_space"))
         if (Session.access(context) != null) runCatching { Session.call(context, "GET", "/me") }
         val c = URL("$BASE/apps/${target.id}/download").openConnection() as HttpURLConnection
         c.connectTimeout = 15000
@@ -84,13 +84,13 @@ internal suspend fun download(context: Context, target: DownloadTarget, onPercen
         if (file.length() > 0) c.setRequestProperty("Range", "bytes=${file.length()}-")
         try {
             val code = c.responseCode
-            if (code == 403 || code == 404) throw Refused("This app is not available")
+            if (code == 403 || code == 404) throw Refused(tr("this_app_is_not_available"))
             if (code == 416) file.delete()
             if (code != 200 && code != 206) throw IOException("http $code")
             // A different length means a newer version was published meanwhile.
             val total = if (code == 206) c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1L
                 else c.contentLengthLong
-            if (total > 0 && total != size) { file.delete(); throw Refused("A new version is out. Open the app page again") }
+            if (total > 0 && total != size) { file.delete(); throw Refused(tr("a_new_version_is_out_open_the_app_page_again")) }
             var done = if (code == 206) file.length() else 0L
             c.inputStream.use { input ->
                 FileOutputStream(file, code == 206).use { out ->
@@ -116,7 +116,7 @@ internal suspend fun download(context: Context, target: DownloadTarget, onPercen
         val buffer = ByteArray(65536)
         while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
     }
-    if (hex(digest.digest()) != target.sha256) { file.delete(); throw Refused("Something went wrong") }
+    if (hex(digest.digest()) != target.sha256) { file.delete(); throw Refused(tr("something_went_wrong")) }
     return file
 }
 
@@ -125,7 +125,7 @@ internal suspend fun download(context: Context, target: DownloadTarget, onPercen
 internal fun install(context: Context, target: DownloadTarget, file: File) {
     val info = context.packageManager.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNATURES)
     val signer = info?.signatures?.firstOrNull()?.let { hex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }
-    if (info?.packageName != target.pkg || signer != target.signer) { file.delete(); throw Refused("Something went wrong") }
+    if (info?.packageName != target.pkg || signer != target.signer) { file.delete(); throw Refused(tr("something_went_wrong")) }
     val installer = context.packageManager.packageInstaller
     installer.mySessions.filter { it.appPackageName == target.pkg }.forEach {
         replaced.add(it.sessionId)
@@ -168,8 +168,8 @@ class InstallReceiver : BroadcastReceiver() {
         } else {
             if (replaced.remove(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1))) return
             if (status == PackageInstaller.STATUS_FAILURE_INVALID) file?.delete()
-            if (Screen.visible) Toast.makeText(context, "Install did not finish", Toast.LENGTH_LONG).show()
-            else if (status != PackageInstaller.STATUS_FAILURE_ABORTED) Notices.failed(context, app, name, "Install did not finish")
+            if (Screen.visible) Toast.makeText(context, tr("install_did_not_finish"), Toast.LENGTH_LONG).show()
+            else if (status != PackageInstaller.STATUS_FAILURE_ABORTED) Notices.failed(context, app, name, tr("install_did_not_finish"))
         }
     }
 }

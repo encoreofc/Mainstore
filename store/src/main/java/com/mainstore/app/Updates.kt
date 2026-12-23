@@ -46,14 +46,14 @@ fun Updates(vm: StoreViewModel, open: (String) -> Unit) {
         vm.reviews["updates"].orEmpty().filter { (version(it.s("package")) ?: Long.MAX_VALUE) < it.optLong("version_code") }
     }
     if (waiting.isNotEmpty()) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-        Text("Updates available", style = MaterialTheme.typography.titleLarge)
+        Text(tr("updates_available"), style = MaterialTheme.typography.titleLarge)
         waiting.forEach { a ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(a.s("name"), style = MaterialTheme.typography.titleMedium)
-                    Text("Version ${a.s("version_name")}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("version_q", a.s("version_name")), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Capsule("View") { open(a.s("id")) }
+                Capsule(tr("view")) { open(a.s("id")) }
             }
         }
     }

@@ -22,7 +22,7 @@ private fun starTint(on: Boolean) = MaterialTheme.colorScheme.onSurface.copy(alp
 
 @Composable
 private fun Stars(n: Int) = Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-    repeat(5) { Icon(Glyph.star, if (it == 0) "$n of 5 stars" else null, Modifier.size(14.dp), tint = starTint(it < n)) }
+    repeat(5) { Icon(Glyph.star, if (it == 0) tr("of_5_stars", n) else null, Modifier.size(14.dp), tint = starTint(it < n)) }
 }
 
 @Composable
@@ -48,9 +48,9 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
         error = ""
         try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             error = when ((e as? ApiError)?.code) {
-                "install_first" -> "Download this app from Mainstore while signed in to rate it."
-                "own_app" -> "You can’t rate your own app."
-                else -> "Something went wrong. Try again."
+                "install_first" -> tr("download_this_app_from_mainstore_while_signed_in_to_rate_it")
+                "own_app" -> tr("you_can_t_rate_your_own_app")
+                else -> tr("something_went_wrong_try_again")
             }
         }
         busy = false
@@ -71,12 +71,12 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
     if (app.optInt("rating_count") == 0 && !signedIn) return
     val mine = list?.firstOrNull { it.optBoolean("mine") }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-        SectionHead("Ratings and reviews")
+        SectionHead(tr("ratings_and_reviews"))
         val total = app.optInt("rating_count")
         if (total > 0) Row(verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(app.s("rating"), fontSize = 52.sp, fontWeight = FontWeight.Bold)
-                Text("$total ratings", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(tr("ratings", total), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             Column(Modifier.weight(1f).padding(start = 20.dp)) {
                 (5 downTo 1).forEach { n ->
@@ -91,16 +91,16 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
             }
         }
 
-        if (!signedIn) Text("Sign in from Account to write a review.", color = colors.onSurfaceVariant)
+        if (!signedIn) Text(tr("sign_in_from_account_to_write_a_review"), color = colors.onSurfaceVariant)
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Capsule(if (mine == null) "Write a review" else "Edit your review", enabled = !busy) { writing = true }
-            if (mine != null) Capsule("Delete", enabled = !busy) { deleting = true }
+            Capsule(if (mine == null) tr("write_a_review") else tr("edit_your_review"), enabled = !busy) { writing = true }
+            if (mine != null) Capsule(tr("delete"), enabled = !busy) { deleting = true }
         }
         if (error.isNotEmpty()) Text(error, color = colors.error)
 
         if (total > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Capsule("Newest", filled = sort == "new") { sort = "new" }
-            Capsule("Most helpful", filled = sort == "helpful") { sort = "helpful" }
+            Capsule(tr("newest"), filled = sort == "new") { sort = "new" }
+            Capsule(tr("most_helpful"), filled = sort == "helpful") { sort = "helpful" }
         }
         list.orEmpty().forEach { r ->
             val rid = r.s("id")
@@ -113,61 +113,61 @@ fun Reviews(vm: StoreViewModel, app: JSONObject) {
             Stars(r.optInt("stars"))
             if (r.s("body").isNotEmpty()) Text(r.s("body"))
             if (r.s("reply").isNotEmpty()) Column(Modifier.padding(start = 16.dp)) {
-                Text("Developer reply", fontWeight = FontWeight.SemiBold)
+                Text(tr("developer_reply"), fontWeight = FontWeight.SemiBold)
                 Text(r.s("reply"), color = colors.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${r.optInt("helpful")} found this helpful", Modifier.weight(1f),
+                Text(tr("found_this_helpful", r.optInt("helpful")), Modifier.weight(1f),
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (signedIn && !r.optBoolean("mine")) {
                     TextButton({ run { send("POST", "/reviews/$rid/helpful"); voted = voted + rid; fetch(1) } },
-                        enabled = !busy && rid !in voted) { Text("Helpful") }
-                    TextButton({ reporting = "review" to rid }) { Text("Report") }
+                        enabled = !busy && rid !in voted) { Text(tr("helpful")) }
+                    TextButton({ reporting = "review" to rid }) { Text(tr("report")) }
                 }
             }
         }
-        if (more && !list.isNullOrEmpty()) Capsule("More reviews", enabled = !busy) { run { fetch(list.size / 20 + 1) } }
-        if (signedIn) TextButton({ reporting = "app" to id }) { Text("Report this app") }
+        if (more && !list.isNullOrEmpty()) Capsule(tr("more_reviews"), enabled = !busy) { run { fetch(list.size / 20 + 1) } }
+        if (signedIn) TextButton({ reporting = "app" to id }) { Text(tr("report_this_app")) }
     }
 
     if (writing) {
         var rating by remember { mutableIntStateOf(mine?.optInt("stars") ?: 0) }
         var text by remember { mutableStateOf(mine?.s("body").orEmpty()) }
-        AlertDialog(onDismissRequest = { writing = false }, title = { Text("Your review") },
+        AlertDialog(onDismissRequest = { writing = false }, title = { Text(tr("your_review")) },
             text = {
                 Column {
                     Row {
                         (1..5).forEach { n ->
-                            Icon(Glyph.star, "$n stars", Modifier.tap(CircleShape) { rating = n }.padding(8.dp).size(30.dp), tint = starTint(n <= rating))
+                            Icon(Glyph.star, tr("stars", n), Modifier.tap(CircleShape) { rating = n }.padding(8.dp).size(30.dp), tint = starTint(n <= rating))
                         }
                     }
-                    OutlinedTextField(text, { text = it.take(1000) }, label = { Text("Comment (optional)") }, minLines = 3)
+                    OutlinedTextField(text, { text = it.take(1000) }, label = { Text(tr("comment_optional")) }, minLines = 3)
                 }
             },
             confirmButton = {
                 TextButton({
                     writing = false
                     run { send("PUT", "/apps/$id/review", JSONObject().put("stars", rating).put("body", text.trim())); changed() }
-                }, enabled = rating > 0) { Text("Post") }
+                }, enabled = rating > 0) { Text(tr("post")) }
             },
-            dismissButton = { TextButton({ writing = false }) { Text("Cancel") } })
+            dismissButton = { TextButton({ writing = false }) { Text(tr("cancel")) } })
     }
-    if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete your review?") },
-        confirmButton = { TextButton({ deleting = false; run { send("DELETE", "/apps/$id/review"); changed() } }) { Text("Delete") } },
-        dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } })
+    if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text(tr("delete_your_review")) },
+        confirmButton = { TextButton({ deleting = false; run { send("DELETE", "/apps/$id/review"); changed() } }) { Text(tr("delete")) } },
+        dismissButton = { TextButton({ deleting = false }) { Text(tr("cancel")) } })
     reporting?.let { (type, target) ->
         var reason by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { reporting = null }, title = { Text("Report $type") },
-            text = { OutlinedTextField(reason, { reason = it.take(1000) }, label = { Text("What is wrong?") }, minLines = 3) },
+        AlertDialog(onDismissRequest = { reporting = null }, title = { Text(tr(if (type == "app") "report_this_app" else "report_review")) },
+            text = { OutlinedTextField(reason, { reason = it.take(1000) }, label = { Text(tr("what_is_wrong")) }, minLines = 3) },
             confirmButton = {
                 TextButton({
                     reporting = null
                     run {
                         send("POST", "/reports", JSONObject().put("target_type", type).put("target_id", target).put("reason", reason.trim()))
-                        Toast.makeText(context, "Report sent", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr("report_sent"), Toast.LENGTH_SHORT).show()
                     }
-                }, enabled = reason.isNotBlank()) { Text("Send") }
+                }, enabled = reason.isNotBlank()) { Text(tr("send")) }
             },
-            dismissButton = { TextButton({ reporting = null }) { Text("Cancel") } })
+            dismissButton = { TextButton({ reporting = null }) { Text(tr("cancel")) } })
     }
 }

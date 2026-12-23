@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() { Screen.visible = false; super.onStop() }
 }
 
-enum class Tab(val label: String) { Today("Today"), Games("Games"), Apps("Apps"), Search("Search") }
+enum class Tab(private val key: String) { Today("today"), Games("games"), Apps("apps"), Search("search"); val label get() = tr(key) }
 
 @Composable
 fun Store(vm: StoreViewModel = viewModel()) {
@@ -135,8 +135,8 @@ fun Store(vm: StoreViewModel = viewModel()) {
             stack = arrayListOf()
         }
         if (page != null) {
-            GlassCircle(source, haze, "Back", 46.dp, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, top = 8.dp),
-                { pop() }) { Icon(Glyph.back, "Back") }
+            GlassCircle(source, haze, tr("back"), 46.dp, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, top = 8.dp),
+                { pop() }) { Icon(Glyph.back, tr("back")) }
         }
     }
 }
